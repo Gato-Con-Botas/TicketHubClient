@@ -1,0 +1,14 @@
+services:
+  stripe-mock:
+    image: node:20-alpine
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ../TicketHubClient/scripts/stripe-mock.mjs:/app/stripe-mock.mjs:ro
+    command: ['node', '/app/stripe-mock.mjs']
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO /dev/null http://127.0.0.1:4242/health || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [tickethub]

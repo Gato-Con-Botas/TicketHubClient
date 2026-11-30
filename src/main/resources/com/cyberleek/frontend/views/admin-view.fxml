@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cyberleek.frontend.controller.AdminController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="14" styleClass="top-bar">
+            <Label text="Panel Administrativo" styleClass="title-label-light"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="feedbackLabel" text="" styleClass="info-text-secondary"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <Tab text="Resumen Global">
+                <VBox spacing="18">
+                    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+                    <HBox alignment="CENTER_LEFT" spacing="12">
+                        <Label text="Resumen Operativo (CU-16)" styleClass="subtitle-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Actualizar Resumen" onAction="#onLoadSummary" styleClass="primary-button"/>
+                    </HBox>
+
+                    <HBox spacing="16">
+                        <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="Eventos Totales" styleClass="field-label"/>
+                            <Label fx:id="sumEventsLabel" text="-" styleClass="title-label-light"/>
+                            <Label fx:id="sumEventsDetail" text="" styleClass="info-text-secondary"/>
+                        </VBox>
+                        <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="Recintos" styleClass="field-label"/>
+                            <Label fx:id="sumVenuesLabel" text="-" styleClass="title-label-light"/>
+                        </VBox>
+                        <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="Usuarios" styleClass="field-label"/>
+                            <Label fx:id="sumUsersLabel" text="-" styleClass="title-label-light"/>
+                            <Label fx:id="sumUsersDetail" text="" styleClass="info-text-secondary"/>
+                        </VBox>
+                        <VBox styleClass="kpi-card" HBox.hgrow="ALWAYS" spacing="6">
+                            <Label text="Ventas Globales" styleClass="field-label"/>
+                            <Label fx:id="sumSalesLabel" text="-" styleClass="price-label"/>
+                            <Label fx:id="sumSalesDetail" text="" styleClass="info-text-secondary"/>
+                        </VBox>
+                    </HBox>
+                    <Label fx:id="sumWarningLabel" wrapText="true" styleClass="error-label"/>
+                </VBox>
+            </Tab>
+
+            <Tab text="Usuarios (CU-14)">
+                <VBox spacing="12">
+                    <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <ComboBox fx:id="userRoleFilter" prefWidth="140"/>
+                        <ComboBox fx:id="userStatusFilter" prefWidth="140"/>
+                        <TextField fx:id="userSearchField" promptText="Buscar nombre, correo u org..." prefWidth="230"/>
+                        <CheckBox fx:id="includeDeletedCheck" text="Incluir eliminados"/>
+                        <Button text="Buscar" onAction="#onFilterUsers" styleClass="primary-button"/>
+                    </HBox>
+
+                    <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colUId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colUName" text="Nombre" prefWidth="190"/>
+                            <TableColumn fx:id="colUEmail" text="Correo" prefWidth="220"/>
+                            <TableColumn fx:id="colURole" text="Rol" prefWidth="105"/>
+                            <TableColumn fx:id="colUStatus" text="Estado" prefWidth="105"/>
+                            <TableColumn fx:id="colUOrg" text="Organización" prefWidth="200"/>
+                        </columns>
+                    </TableView>
+
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button fx:id="toggleStatusBtn" text="Suspender / Reactivar" onAction="#onToggleUserStatus" styleClass="secondary-button"/>
+                        <Button fx:id="deleteUserBtn" text="Eliminar Cuenta" onAction="#onDeleteUser" styleClass="danger-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="usersPrevBtn" text="← Anterior" onAction="#onUsersPrev" styleClass="secondary-button"/>
+                        <Label fx:id="usersPageLabel" text="Página 1 de 1" styleClass="field-label"/>
+                        <Button fx:id="usersNextBtn" text="Siguiente →" onAction="#onUsersNext" styleClass="secondary-button"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <Tab text="Registrar Organizador (CU-15)">
+                <VBox spacing="16">
+                    <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
+                    <VBox maxWidth="480" spacing="14" styleClass="dark-panel">
+                        <Label text="Alta de Organizador" styleClass="subtitle-label"/>
+                        <Label text="Se generará una contraseña temporal y se enviará por correo (Mailpit en desarrollo)."
+                               wrapText="true" styleClass="info-text-secondary"/>
+                        <VBox spacing="6">
+                            <Label text="Nombre de contacto" styleClass="field-label"/>
+                            <TextField fx:id="orgNameField" promptText="Ej. Carlos Méndez"/>
+                        </VBox>
+                        <VBox spacing="6">
+                            <Label text="Correo electrónico" styleClass="field-label"/>
+                            <TextField fx:id="orgEmailField" promptText="contacto@productora.mx"/>
+                        </VBox>
+                        <VBox spacing="6">
+                            <Label text="Nombre de la organización" styleClass="field-label"/>
+                            <TextField fx:id="orgCompanyField" promptText="Producciones Demo S.A."/>
+                        </VBox>
+                        <Button text="Crear Organizador" onAction="#onCreateOrganizer" styleClass="primary-button" maxWidth="Infinity"/>
+                        <Label fx:id="orgResultLabel" wrapText="true" styleClass="success-label"/>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <Tab text="Recintos">
+                <VBox spacing="12">
+                    <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button text="Actualizar" onAction="#onLoadVenues" styleClass="secondary-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="+ Nuevo Recinto" onAction="#onCreateVenue" styleClass="primary-button"/>
+                        <Button text="Eliminar Recinto" onAction="#onDeleteVenue" styleClass="danger-button"/>
+                    </HBox>
+                    <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colVId" text="ID" prefWidth="70"/>
+                            <TableColumn fx:id="colVName" text="Nombre" prefWidth="250"/>
+                            <TableColumn fx:id="colVAddress" text="Dirección" prefWidth="340"/>
+                            <TableColumn fx:id="colVCity" text="Ciudad" prefWidth="180"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </Tab>
+        </TabPane>
+    </center>
+</BorderPane>

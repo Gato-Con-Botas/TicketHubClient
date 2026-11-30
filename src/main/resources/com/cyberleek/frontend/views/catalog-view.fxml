@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cyberleek.frontend.controller.CatalogController">
+    <top>
+        <VBox spacing="12">
+            <padding><Insets top="20" right="24" bottom="12" left="24"/></padding>
+
+            <HBox fx:id="activeReservationBanner" alignment="CENTER_LEFT" spacing="12" styleClass="banner-warning"
+                  visible="false" managed="false">
+                <Label fx:id="activeReservationLabel" text="Tienes una reserva activa en curso." style="-fx-font-weight: bold;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button text="Ir al Checkout" onAction="#onResumeActiveReservation" styleClass="primary-button"/>
+            </HBox>
+
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <Label text="Cartelera de Eventos" styleClass="title-label-light"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="statusLabel" text="" styleClass="info-text-secondary"/>
+            </HBox>
+
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <TextField fx:id="searchField" promptText="Buscar por título o descripción..." prefWidth="280"/>
+                <ComboBox fx:id="categoryCombo" prefWidth="170"/>
+                <TextField fx:id="cityField" promptText="Ciudad (ej. Zapopan)" prefWidth="190"/>
+                <Button text="Buscar" onAction="#onSearch" styleClass="primary-button"/>
+                <Button text="Limpiar" onAction="#onClearFilters" styleClass="secondary-button"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true">
+            <padding><Insets top="8" right="24" bottom="16" left="24"/></padding>
+            <VBox spacing="16">
+                <Label fx:id="emptyLabel" text="" styleClass="subtitle-label" visible="false" managed="false"/>
+                <FlowPane fx:id="eventsFlow" hgap="18" vgap="18" prefWrapLength="900"/>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER" spacing="16">
+            <padding><Insets top="12" right="24" bottom="18" left="24"/></padding>
+            <Button fx:id="prevButton" text="← Anterior" onAction="#onPrevPage" styleClass="secondary-button"/>
+            <Label fx:id="pageLabel" text="Página 1 de 1" styleClass="field-label"/>
+            <Button fx:id="nextButton" text="Siguiente →" onAction="#onNextPage" styleClass="secondary-button"/>
+        </HBox>
+    </bottom>
+</BorderPane>

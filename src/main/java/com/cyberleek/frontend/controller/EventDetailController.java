@@ -1,0 +1,409 @@
+package com.cyberleek.frontend.controller;
+
+import com.cyberleek.frontend.model.Event;
+import com.cyberleek.frontend.model.Reservation;
+import com.cyberleek.frontend.model.Seat;
+import com.cyberleek.frontend.model.SeatMap;
+import com.cyberleek.frontend.model.SeatRow;
+import com.cyberleek.frontend.model.SessionManager;
+import com.cyberleek.frontend.model.ZoneAvailability;
+import com.cyberleek.frontend.service.ApiException;
+import com.cyberleek.frontend.service.CatalogService;
+import com.cyberleek.frontend.service.InventoryService;
+import com.cyberleek.frontend.util.AsyncTask;
+import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.ViewNavigator;
+import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+public class EventDetailController {
+    @FXML private Label eventTitleLabel;
+    @FXML private Label eventMetaLabel;
+    @FXML private Label soldOutBanner;
+    @FXML private StackPane posterContainer;
+    @FXML private ImageView posterImageView;
+    @FXML private Label venueLabel;
+    @FXML private Label descriptionLabel;
+    @FXML private VBox zonesContainer;
+    @FXML private VBox selectionSummaryBox;
+    @FXML private Label ticketCountLabel;
+    @FXML private Label estimatedTotalLabel;
+    @FXML private Label errorLabel;
+    @FXML private Button reserveButton;
+
+    private final CatalogService catalogService = new CatalogService();
+    private final InventoryService inventoryService = new InventoryService();
+
+    private long eventId;
+    private Event currentEvent;
+    private final Map<Long, SelectedSeatInfo> selectedSeats = new LinkedHashMap<>();
+    private final Map<Long, Integer> generalQuantities = new LinkedHashMap<>();
+    private final Map<Long, ZoneAvailability> zoneById = new HashMap<>();
+    private final Set<Long> highlightedUnavailableSeats = new HashSet<>();
+
+    private static class SelectedSeatInfo {
+        final long seatId;
+        final String zoneName;
+        final String label;
+        final BigDecimal price;
+
+        SelectedSeatInfo(long seatId, String zoneName, String label, BigDecimal price) {
+            this.seatId = seatId;
+            this.zoneName = zoneName;
+            this.label = label;
+            this.price = price;
+        }
+    }
+
+    private static class LoadedEventData {
+        final Event event;
+        final InventoryService.EventAvailability availability;
+        final Map<Long, SeatMap> seatMaps;
+
+        LoadedEventData(Event event, InventoryService.EventAvailability availability, Map<Long, SeatMap> seatMaps) {
+            this.event = event;
+            this.availability = availability;
+            this.seatMaps = seatMaps;
+        }
+    }
+
+    public void loadEvent(long eventId) {
+        this.eventId = eventId;
+        reloadData();
+    }
+
+    private void reloadData() {
+        errorLabel.setText("");
+        zonesContainer.getChildren().clear();
+        selectedSeats.clear();
+        generalQuantities.clear();
+        zoneById.clear();
+        updateSummary();
+
+        boolean isBuyer = SessionManager.getInstance().hasRole("BUYER");
+        reserveButton.setDisable(!isBuyer);
+        if (!isBuyer) {
+            errorLabel.setText("Solo cuentas BUYER pueden reservar boletos.");
+        }
+
+        AsyncTask.run(
+                () -> {
+                    Event ev = catalogService.getEvent(eventId);
+                    InventoryService.EventAvailability avail = inventoryService.getEventAvailability(eventId);
+                    Map<Long, SeatMap> maps = new LinkedHashMap<>();
+                    for (ZoneAvailability z : avail.zones) {
+                        if (z.isNumbered()) {
+                            maps.put(z.getId(), inventoryService.getZoneSeatMap(z.getId()));
+                        }
+                    }
+                    return new LoadedEventData(ev, avail, maps);
+                },
+                this::renderEventData,
+                err -> {
+                    if (err instanceof ApiException apiEx &&
+                            ("EVENT_NOT_FOUND".equals(apiEx.getCode())
+                                    || "EVENT_CANCELLED".equals(apiEx.getCode())
+                                    || "EVENT_NOT_AVAILABLE".equals(apiEx.getCode()))) {
+                        showAlertAndReturn(apiEx.getMessage());
+                    } else {
+                        errorLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error cargando disponibilidad.");
+                    }
+                }
+        );
+    }
+
+    private void renderEventData(LoadedEventData data) {
+        this.currentEvent = data.event;
+        Event ev = data.event;
+        eventTitleLabel.setText(ev.getTitle());
+        eventMetaLabel.setText(Formatters.categoryLabel(ev.getCategory()) + " · " + Formatters.formatInstant(ev.getStartsAt()));
+        descriptionLabel.setText(ev.getDescription());
+        if (ev.getVenue() != null) {
+            venueLabel.setText(ev.getVenue().getName() + " — " + ev.getVenue().getAddress() + ", " + ev.getVenue().getCity());
+        }
+        if (ev.getPosterUrl() != null && !ev.getPosterUrl().isBlank()) {
+            posterImageView.setImage(new Image(ev.getPosterUrl(), true));
+        }
+
+        soldOutBanner.setVisible(data.availability.soldOut);
+        soldOutBanner.setManaged(data.availability.soldOut);
+        if (data.availability.soldOut) {
+            reserveButton.setDisable(true);
+        }
+
+        for (ZoneAvailability z : data.availability.zones) {
+            zoneById.put(z.getId(), z);
+            VBox zoneBox = new VBox(10);
+            zoneBox.getStyleClass().add("map-container");
+
+            HBox header = new HBox(12);
+            header.setAlignment(Pos.CENTER_LEFT);
+            Label zName = new Label(z.getName() + " (" + z.getType() + ")");
+            zName.getStyleClass().add("subtitle-label");
+            Label zPrice = new Label(Formatters.formatMoney(z.getPrice()));
+            zPrice.setStyle("-fx-text-fill: #4dd0e1; -fx-font-weight: bold;");
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            Label zAvail = new Label(z.isSoldOut() ? "Agotada" : "Disponibles: " + z.getAvailable() + " / " + z.getCapacity());
+            zAvail.getStyleClass().add(z.isSoldOut() ? "badge-cancelled" : "badge-valid");
+            header.getChildren().addAll(zName, zPrice, spacer, zAvail);
+            zoneBox.getChildren().add(header);
+
+            if (z.isNumbered()) {
+                SeatMap map = data.seatMaps.get(z.getId());
+                if (map != null) {
+                    zoneBox.getChildren().add(buildSeatGrid(z, map));
+                }
+            } else {
+                int maxQty = Math.min(10, Math.max(0, z.getAvailable()));
+                HBox genBox = new HBox(12);
+                genBox.setAlignment(Pos.CENTER_LEFT);
+                Label lbl = new Label("Cantidad de boletos generales:");
+                lbl.getStyleClass().add("field-label");
+                Spinner<Integer> spinner = new Spinner<>();
+                spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, maxQty, 0));
+                spinner.setDisable(maxQty == 0);
+                spinner.valueProperty().addListener((obs, oldV, newV) -> {
+                    if (newV == 0) {
+                        generalQuantities.remove(z.getId());
+                    } else {
+                        generalQuantities.put(z.getId(), newV);
+                    }
+                    updateSummary();
+                });
+                genBox.getChildren().addAll(lbl, spinner);
+                zoneBox.getChildren().add(genBox);
+            }
+            zonesContainer.getChildren().add(zoneBox);
+        }
+    }
+
+    private GridPane buildSeatGrid(ZoneAvailability zone, SeatMap map) {
+        GridPane grid = new GridPane();
+        grid.setHgap(6);
+        grid.setVgap(6);
+
+        int rowIdx = 0;
+        for (SeatRow row : map.getRows()) {
+            Label rowLbl = new Label("Fila " + row.getRowLabel());
+            rowLbl.setMinWidth(55);
+            rowLbl.getStyleClass().add("field-label");
+            grid.add(rowLbl, 0, rowIdx);
+
+            int colIdx = 1;
+            for (Seat seat : row.getSeats()) {
+                String label = row.getRowLabel() + seat.getSeatNumber();
+                ToggleButton btn = new ToggleButton(label);
+                btn.setUserData(seat.getId());
+
+                if (!seat.isAvailable()) {
+                    btn.setDisable(true);
+                    btn.getStyleClass().add("seat-taken");
+                    if (highlightedUnavailableSeats.contains(seat.getId())) {
+                        btn.setStyle("-fx-border-color: #ff6b6b; -fx-border-width: 2;");
+                    }
+                } else {
+                    btn.getStyleClass().add("seat-available");
+                    btn.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+                        if (isSelected) {
+                            if (totalSelectedCount() >= 10) {
+                                btn.setSelected(false);
+                                errorLabel.setText("Máximo 10 boletos por reserva.");
+                                return;
+                            }
+                            errorLabel.setText("");
+                            btn.getStyleClass().remove("seat-available");
+                            btn.getStyleClass().add("seat-selected");
+                            selectedSeats.put(seat.getId(), new SelectedSeatInfo(seat.getId(), zone.getName(), label, zone.getPrice()));
+                        } else {
+                            btn.getStyleClass().remove("seat-selected");
+                            btn.getStyleClass().add("seat-available");
+                            selectedSeats.remove(seat.getId());
+                        }
+                        updateSummary();
+                    });
+                }
+                grid.add(btn, colIdx++, rowIdx);
+            }
+            rowIdx++;
+        }
+        return grid;
+    }
+
+    private int totalSelectedCount() {
+        int gen = generalQuantities.values().stream().mapToInt(Integer::intValue).sum();
+        return selectedSeats.size() + gen;
+    }
+
+    private void updateSummary() {
+        selectionSummaryBox.getChildren().clear();
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (SelectedSeatInfo s : selectedSeats.values()) {
+            Label itemLbl = new Label("• " + s.zoneName + " · Asiento " + s.label + " — " + Formatters.formatMoney(s.price));
+            itemLbl.getStyleClass().add("field-label");
+            selectionSummaryBox.getChildren().add(itemLbl);
+            total = total.add(s.price);
+        }
+
+        for (Map.Entry<Long, Integer> e : generalQuantities.entrySet()) {
+            ZoneAvailability z = zoneById.get(e.getKey());
+            if (z != null && e.getValue() > 0) {
+                BigDecimal sub = z.getPrice().multiply(BigDecimal.valueOf(e.getValue()));
+                Label itemLbl = new Label("• " + z.getName() + " x" + e.getValue() + " — " + Formatters.formatMoney(sub));
+                itemLbl.getStyleClass().add("field-label");
+                selectionSummaryBox.getChildren().add(itemLbl);
+                total = total.add(sub);
+            }
+        }
+
+        int count = totalSelectedCount();
+        ticketCountLabel.setText(count + " / 10");
+        estimatedTotalLabel.setText(Formatters.formatMoney(total));
+    }
+
+    @FXML
+    public void onReserve() {
+        int count = totalSelectedCount();
+        if (count == 0) {
+            errorLabel.setText("Selecciona al menos un asiento o boleto general.");
+            return;
+        }
+        if (count > 10) {
+            errorLabel.setText("El máximo permitido por reserva es de 10 boletos.");
+            return;
+        }
+
+        reserveButton.setDisable(true);
+        errorLabel.setText("");
+
+        List<Long> seatIds = new ArrayList<>(selectedSeats.keySet());
+        Map<Long, Integer> genMap = new LinkedHashMap<>(generalQuantities);
+
+        AsyncTask.run(
+                () -> inventoryService.createReservation(eventId, seatIds, genMap),
+                reservation -> {
+                    reserveButton.setDisable(false);
+                    MainLayoutController main = ViewNavigator.getMainLayoutController();
+                    if (main != null) {
+                        main.openCheckout(reservation, currentEvent);
+                    }
+                },
+                err -> {
+                    reserveButton.setDisable(false);
+                    if (err instanceof ApiException apiEx) {
+                        handleReservationError(apiEx);
+                    } else {
+                        errorLabel.setText("Error de red al intentar reservar.");
+                    }
+                }
+        );
+    }
+
+    private void handleReservationError(ApiException apiEx) {
+        switch (apiEx.getCode()) {
+            case "SEAT_UNAVAILABLE" -> {
+                highlightedUnavailableSeats.clear();
+                if (apiEx.getDetails() != null && apiEx.getDetails().has("unavailableSeatIds")) {
+                    apiEx.getDetails().get("unavailableSeatIds").forEach(n -> highlightedUnavailableSeats.add(n.asLong()));
+                }
+                errorLabel.setText(apiEx.getMessage() + ". Mapa actualizado; elige otros asientos.");
+                reloadData();
+            }
+            case "ZONE_CAPACITY_EXCEEDED" -> {
+                int avail = apiEx.getDetails() != null ? apiEx.getDetails().path("available").asInt(0) : 0;
+                errorLabel.setText(apiEx.getMessage() + " (Disponibles: " + avail + ").");
+            }
+            case "ACTIVE_RESERVATION_EXISTS" -> {
+                long existingId = apiEx.getDetails() != null ? apiEx.getDetails().path("reservationId").asLong(0) : 0;
+                offerResumeOrCancel(existingId);
+            }
+            case "EVENT_NOT_AVAILABLE" -> showAlertAndReturn(apiEx.getMessage());
+            default -> errorLabel.setText(apiEx.getMessage());
+        }
+    }
+
+    private void offerResumeOrCancel(long existingReservationId) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Reserva Activa Existente");
+        alert.setHeaderText("Ya tienes una reserva activa (#" + existingReservationId + ")");
+        alert.setContentText("Solo puedes tener una reserva activa a la vez. ¿Deseas retomarla en Checkout o cancelarla para hacer una nueva?");
+        alert.initOwner(ViewNavigator.getPrimaryStage());
+
+        ButtonType resumeBtn = new ButtonType("Retomar Checkout");
+        ButtonType cancelResBtn = new ButtonType("Cancelar Reserva Anterior");
+        ButtonType closeBtn = ButtonType.CANCEL;
+        alert.getButtonTypes().setAll(resumeBtn, cancelResBtn, closeBtn);
+
+        Optional<ButtonType> choice = alert.showAndWait();
+        if (choice.isPresent() && choice.get() == resumeBtn) {
+            AsyncTask.run(
+                    inventoryService::getActiveReservation,
+                    res -> {
+                        MainLayoutController main = ViewNavigator.getMainLayoutController();
+                        if (main != null) {
+                            AsyncTask.run(
+                                    () -> catalogService.getEvent(res.getEventId()),
+                                    ev -> main.openCheckout(res, ev),
+                                    e -> main.openCheckout(res, null)
+                            );
+                        }
+                    },
+                    err -> errorLabel.setText("La reserva anterior ya expiró; intenta reservar de nuevo.")
+            );
+        } else if (choice.isPresent() && choice.get() == cancelResBtn && existingReservationId > 0) {
+            AsyncTask.run(
+                    () -> inventoryService.cancelReservation(existingReservationId),
+                    res -> {
+                        errorLabel.setText("Reserva anterior cancelada. Ya puedes pulsar Reservar de nuevo.");
+                        reloadData();
+                    },
+                    err -> {
+                        errorLabel.setText(err instanceof ApiException a ? a.getMessage() : "No se pudo cancelar.");
+                        reloadData();
+                    }
+            );
+        }
+    }
+
+    private void showAlertAndReturn(String message) {
+        Alert alert = new Alert(Alert.AlertType.WARNING, message);
+        alert.setTitle("Evento no disponible");
+        alert.initOwner(ViewNavigator.getPrimaryStage());
+        alert.showAndWait();
+        onBackToCatalog();
+    }
+
+    @FXML
+    public void onBackToCatalog() {
+        MainLayoutController main = ViewNavigator.getMainLayoutController();
+        if (main != null) {
+            main.openView("catalog-view.fxml");
+        }
+    }
+}

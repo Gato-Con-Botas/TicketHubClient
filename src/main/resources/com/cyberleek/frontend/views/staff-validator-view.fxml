@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cyberleek.frontend.controller.StaffValidatorController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="14" styleClass="top-bar">
+            <Label text="Validación de Acceso (Staff)" styleClass="title-label-light"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Recargar Eventos Asignados" onAction="#onLoadAssignedEvents" styleClass="secondary-button"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="TOP_CENTER" spacing="20">
+            <padding><Insets top="28" right="32" bottom="28" left="32"/></padding>
+
+            <VBox maxWidth="640" spacing="16" styleClass="dark-panel">
+                <Label text="Control de Entrada" styleClass="subtitle-label"/>
+
+                <VBox spacing="6">
+                    <Label text="Evento asignado" styleClass="field-label"/>
+                    <ComboBox fx:id="eventCombo" maxWidth="Infinity"/>
+                </VBox>
+
+                <VBox spacing="6">
+                    <Label text="Token del código QR (qrToken)" styleClass="field-label"/>
+                    <TextArea fx:id="qrTokenArea" promptText="Pega o escanea aquí el JWS del código QR..." prefRowCount="3" wrapText="true"/>
+                </VBox>
+
+                <Button fx:id="validateButton" text="Validar Boleto" onAction="#onValidate" maxWidth="Infinity" styleClass="primary-button"/>
+            </VBox>
+
+            <VBox fx:id="resultBanner" maxWidth="640" spacing="6" visible="false" managed="false">
+                <Label fx:id="resultTitleLabel" text="" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white;"/>
+                <Label fx:id="resultDetailLabel" text="" wrapText="true" style="-fx-font-size: 14px; -fx-text-fill: white;"/>
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

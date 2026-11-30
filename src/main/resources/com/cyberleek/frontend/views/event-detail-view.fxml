@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cyberleek.frontend.controller.EventDetailController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
+            <Button text="← Volver al Catálogo" onAction="#onBackToCatalog" styleClass="secondary-button"/>
+            <VBox spacing="2">
+                <Label fx:id="eventTitleLabel" text="Cargando evento..." styleClass="title-label-light"/>
+                <Label fx:id="eventMetaLabel" text="" styleClass="info-text-secondary"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="soldOutBanner" text="BOLETOS AGOTADOS" styleClass="badge-cancelled" visible="false" managed="false"/>
+        </HBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true">
+            <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+            <VBox spacing="18">
+                <HBox spacing="18" styleClass="dark-panel">
+                    <StackPane fx:id="posterContainer" prefWidth="200" prefHeight="130" styleClass="poster-placeholder">
+                        <ImageView fx:id="posterImageView" fitWidth="200" fitHeight="130" preserveRatio="false"/>
+                    </StackPane>
+                    <VBox spacing="8" HBox.hgrow="ALWAYS">
+                        <Label fx:id="venueLabel" text="" styleClass="subtitle-label"/>
+                        <Label fx:id="descriptionLabel" text="" wrapText="true" styleClass="field-label"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="16" alignment="CENTER_LEFT">
+                    <Label text="Zonas y Mapa de Asientos" styleClass="subtitle-label"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #17a2b8; -fx-background-radius: 3;"/>
+                        <Label text="Disponible" styleClass="info-text-secondary"/>
+                        <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #ff3366; -fx-background-radius: 3;"/>
+                        <Label text="Seleccionado" styleClass="info-text-secondary"/>
+                        <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #3e4056; -fx-background-radius: 3;"/>
+                        <Label text="Ocupado / Vendido" styleClass="info-text-secondary"/>
+                    </HBox>
+                </HBox>
+
+                <VBox fx:id="zonesContainer" spacing="16"/>
+            </VBox>
+        </ScrollPane>
+    </center>
+
+    <right>
+        <VBox prefWidth="310" spacing="16" styleClass="dark-panel" style="-fx-background-radius: 0; -fx-border-radius: 0; -fx-border-width: 0 0 0 1;">
+            <Label text="Tu Selección" styleClass="title-label-light"/>
+            <Label text="Máximo 10 boletos por reserva." styleClass="info-text-secondary"/>
+
+            <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                <VBox fx:id="selectionSummaryBox" spacing="8"/>
+            </ScrollPane>
+
+            <VBox spacing="8" style="-fx-border-color: #2a2b4a; -fx-border-width: 1 0 0 0; -fx-padding: 12 0 0 0;">
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Boletos:" styleClass="field-label"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="ticketCountLabel" text="0 / 10" styleClass="subtitle-label"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT">
+                    <Label text="Total estimado:" styleClass="field-label"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="estimatedTotalLabel" text="\$0.00 MXN" styleClass="price-label"/>
+                </HBox>
+            </VBox>
+
+            <Label fx:id="errorLabel" wrapText="true" styleClass="error-label"/>
+            <Button fx:id="reserveButton" text="Reservar Boletos (10 min)" onAction="#onReserve"
+                    maxWidth="Infinity" styleClass="primary-button"/>
+        </VBox>
+    </right>
+</BorderPane>

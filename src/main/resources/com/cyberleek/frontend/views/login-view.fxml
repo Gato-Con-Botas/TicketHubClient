@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="760.0" prefWidth="1100.0" styleClass="root" stylesheets="@../styles.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.cyberleek.frontend.controller.LoginController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
+            <Label text="TicketHub" styleClass="brand-title"/>
+            <Label text="Sistema de Boletos · CyberLeek" styleClass="info-text-secondary"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="healthStatusLabel" text="Verificando servidor..." styleClass="info-text-secondary"/>
+            <Button text="Comprobar API" onAction="#onCheckHealth" styleClass="secondary-button"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER" spacing="20">
+            <padding>
+                <Insets top="24" right="24" bottom="24" left="24"/>
+            </padding>
+
+            <VBox alignment="CENTER" spacing="6">
+                <Label text="Bienvenido a TicketHub" styleClass="title-label-light" style="-fx-font-size: 28px;"/>
+                <Label text="Explora eventos, reserva tus asientos y gestiona tus boletos digitales" styleClass="info-text-secondary"/>
+            </VBox>
+
+            <VBox maxWidth="450" spacing="16" styleClass="dark-panel">
+                <TabPane fx:id="authTabs" tabClosingPolicy="UNAVAILABLE">
+                    <Tab text="Iniciar Sesión">
+                        <VBox spacing="14">
+                            <padding><Insets top="16" right="4" bottom="4" left="4"/></padding>
+                            <VBox spacing="6">
+                                <Label text="Correo electrónico" styleClass="field-label"/>
+                                <TextField fx:id="loginEmailField" promptText="correo@tickethub.local"/>
+                            </VBox>
+                            <VBox spacing="6">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="Contraseña" styleClass="field-label"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <CheckBox fx:id="showPasswordCheck" text="Mostrar" onAction="#onToggleShowPassword"/>
+                                </HBox>
+                                <PasswordField fx:id="loginPasswordField" promptText="Tu contraseña"/>
+                                <TextField fx:id="loginPasswordVisibleField" promptText="Tu contraseña" visible="false" managed="false"/>
+                            </VBox>
+                            <CheckBox fx:id="rememberMeCheck" text="Recordar mi sesión en este equipo" selected="true"/>
+                            <Button fx:id="loginButton" text="Ingresar" onAction="#onLogin" maxWidth="Infinity" styleClass="primary-button"/>
+                        </VBox>
+                    </Tab>
+
+                    <Tab text="Registrar Comprador">
+                        <VBox spacing="14">
+                            <padding><Insets top="16" right="4" bottom="4" left="4"/></padding>
+                            <VBox spacing="6">
+                                <Label text="Nombre completo" styleClass="field-label"/>
+                                <TextField fx:id="regNameField" promptText="Ej. Ana López"/>
+                            </VBox>
+                            <VBox spacing="6">
+                                <Label text="Correo electrónico" styleClass="field-label"/>
+                                <TextField fx:id="regEmailField" promptText="ana.lopez@ejemplo.com"/>
+                            </VBox>
+                            <VBox spacing="6">
+                                <Label text="Contraseña (mínimo 8 caracteres)" styleClass="field-label"/>
+                                <PasswordField fx:id="regPasswordField" promptText="Mínimo 8 caracteres"/>
+                            </VBox>
+                            <Button fx:id="registerButton" text="Crear Cuenta" onAction="#onRegister" maxWidth="Infinity" styleClass="primary-button"/>
+                        </VBox>
+                    </Tab>
+                </TabPane>
+
+                <Label fx:id="messageLabel" wrapText="true" maxWidth="Infinity" alignment="CENTER" styleClass="error-label"/>
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>
