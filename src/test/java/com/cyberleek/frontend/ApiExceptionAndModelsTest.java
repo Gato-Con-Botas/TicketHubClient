@@ -2,12 +2,16 @@ package com.cyberleek.frontend;
 
 import com.cyberleek.frontend.model.AdminSummary;
 import com.cyberleek.frontend.model.EventSales;
+import com.cyberleek.frontend.model.Purchase;
 import com.cyberleek.frontend.model.Reservation;
+import com.cyberleek.frontend.model.Ticket;
 import com.cyberleek.frontend.service.ApiClient;
 import com.cyberleek.frontend.service.ApiException;
+import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.service.CatalogService;
 import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.service.PurchaseService;
+import com.cyberleek.frontend.service.TicketService;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
@@ -15,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -137,5 +142,69 @@ class ApiExceptionAndModelsTest {
         assertTrue(summary.getUnavailableSections().contains("users"));
         assertTrue(summary.getUnavailableSections().contains("sales"));
         assertNotNull(summary.getGeneratedAt());
+    }
+
+    @Test
+    void parsesPurchaseWithNullPaymentReferenceSafely() throws Exception {
+        String json = """
+                {
+                  "id": 8001,
+                  "reservationId": 5001,
+                  "userId": 101,
+                  "eventId": 12,
+                  "total": "900.00",
+                  "currency": "MXN",
+                  "paymentProvider": "stripe",
+                  "paymentReference": null,
+                  "status": "DECLINED",
+                  "failedAttempts": 1,
+                  "createdAt": "2026-10-26T15:45:10Z"
+                }
+                """;
+        Purchase p = PurchaseService.parsePurchase(client.getMapper().readTree(json));
+        assertEquals("", p.getPaymentReference());
+        assertEquals("DECLINED", p.getStatus());
+    }
+
+    @Test
+    void parsesGeneralAndUsedTicketsCorrectly() throws Exception {
+        String json = """
+                {
+                  "id": "3f1c9a6e-6b2d-4c8e-9a51-2f0d7c1e4b10",
+                  "purchaseId": 8001,
+                  "status": "USED",
+                  "usedAt": "2026-12-05T01:32:08Z",
+                  "qrImageUrl": "http://localhost:8080/api/v1/tickets/3f1c9a6e-6b2d-4c8e-9a51-2f0d7c1e4b10/qr",
+                  "signedToken": "header.payload.sig",
+                  "event": {
+                    "id": 12,
+                    "title": "Noche de Rock Nacional",
+                    "startsAt": "2026-12-05T02:00:00Z",
+                    "venueName": "Auditorio Telmex",
+                    "city": "Zapopan",
+                    "status": "PUBLISHED"
+                  },
+                  "zone": {
+                    "id": 32,
+                    "name": "General",
+                    "type": "GENERAL"
+                  },
+                  "seat": null,
+                  "issuedAt": "2026-10-26T15:45:12Z"
+                }
+                """;
+        Ticket t = TicketService.parseTicket(client.getMapper().readTree(json));
+        assertEquals("USED", t.getStatus());
+        assertNotNull(t.getUsedAt());
+        assertEquals("General", t.getSeatDisplay());
+    }
+
+    @Test
+    void validatesPasswordUtf8ByteLimit() {
+        assertTrue(AuthService.isPasswordWithinByteLimit("Segura!2026"));
+        assertFalse(AuthService.isPasswordWithinByteLimit("1234567"));
+        // 37 'ñ' characters = 74 UTF-8 bytes (> 72 bytes limit for bcrypt)
+        assertFalse(AuthService.isPasswordWithinByteLimit("ñ".repeat(37)));
+        assertTrue(AuthService.isPasswordWithinByteLimit("ñ".repeat(36)));
     }
 }
