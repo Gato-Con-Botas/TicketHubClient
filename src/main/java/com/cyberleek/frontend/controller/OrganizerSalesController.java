@@ -24,6 +24,13 @@ public class OrganizerSalesController {
     @FXML private Label kpiRevenue;
     @FXML private Label kpiOccupancy;
     @FXML private BarChart<String, Number> zoneBarChart;
+    @FXML private TableView<EventSales.ZoneSales> zoneSalesTable;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZoneName;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZonePrice;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZoneCapacity;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZoneReserved;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZoneSold;
+    @FXML private TableColumn<EventSales.ZoneSales, String> colZoneRevenue;
     @FXML private TableView<EventSales.DaySales> dayTable;
     @FXML private TableColumn<EventSales.DaySales, String> colDayDate;
     @FXML private TableColumn<EventSales.DaySales, String> colDayPurchases;
@@ -34,6 +41,13 @@ public class OrganizerSalesController {
 
     @FXML
     public void initialize() {
+        colZoneName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
+        colZonePrice.setCellValueFactory(c -> new SimpleStringProperty(Formatters.formatMoney(c.getValue().getPrice())));
+        colZoneCapacity.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getCapacity())));
+        colZoneReserved.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getReserved())));
+        colZoneSold.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getSold())));
+        colZoneRevenue.setCellValueFactory(c -> new SimpleStringProperty(Formatters.formatMoney(c.getValue().getRevenue())));
+
         colDayDate.setCellValueFactory(c -> new SimpleStringProperty(Formatters.formatDate(c.getValue().getDate())));
         colDayPurchases.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getPurchases())));
         colDayRevenue.setCellValueFactory(c -> new SimpleStringProperty(Formatters.formatMoney(c.getValue().getRevenue())));
@@ -79,6 +93,7 @@ public class OrganizerSalesController {
             series.getData().add(new XYChart.Data<>(zs.getName(), zs.getSold()));
         }
         zoneBarChart.getData().setAll(series);
+        zoneSalesTable.getItems().setAll(s.getByZone());
 
         dayTable.getItems().setAll(s.getByDay());
     }

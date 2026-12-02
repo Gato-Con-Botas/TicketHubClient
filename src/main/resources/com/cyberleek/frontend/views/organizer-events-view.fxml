@@ -90,14 +90,14 @@
                 </VBox>
             </Tab>
 
-            <Tab text="Mi Personal (Staff)">
+            <Tab text="Personal de Evento">
                 <VBox spacing="14">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
                     <HBox spacing="12" alignment="CENTER_LEFT" styleClass="dark-panel">
-                        <Label text="Registrar Staff:" styleClass="subtitle-label"/>
+                        <Label text="Registrar Personal:" styleClass="subtitle-label"/>
                         <TextField fx:id="staffNameField" promptText="Nombre completo" prefWidth="220"/>
                         <TextField fx:id="staffEmailField" promptText="correo@organizacion.com" prefWidth="240"/>
-                        <Button text="Registrar Staff" onAction="#onRegisterStaff" styleClass="primary-button"/>
+                        <Button text="Registrar Personal" onAction="#onRegisterStaff" styleClass="primary-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Actualizar Lista" onAction="#onLoadStaff" styleClass="secondary-button"/>
                     </HBox>

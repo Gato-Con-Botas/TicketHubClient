@@ -31,8 +31,9 @@
                 <VBox spacing="18">
                     <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
                     <HBox alignment="CENTER_LEFT" spacing="12">
-                        <Label text="Resumen Operativo (CU-16)" styleClass="subtitle-label"/>
+                        <Label text="Resumen Operativo" styleClass="subtitle-label"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="sumGeneratedLabel" text="" styleClass="info-text-secondary"/>
                         <Button text="Actualizar Resumen" onAction="#onLoadSummary" styleClass="primary-button"/>
                     </HBox>
 
@@ -61,11 +62,11 @@
                 </VBox>
             </Tab>
 
-            <Tab text="Usuarios (CU-14)">
+            <Tab text="Control de Usuarios">
                 <VBox spacing="12">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <ComboBox fx:id="userRoleFilter" prefWidth="140"/>
+                        <ComboBox fx:id="userRoleFilter" prefWidth="165"/>
                         <ComboBox fx:id="userStatusFilter" prefWidth="140"/>
                         <TextField fx:id="userSearchField" promptText="Buscar nombre, correo u org..." prefWidth="230"/>
                         <CheckBox fx:id="includeDeletedCheck" text="Incluir eliminados"/>
@@ -77,14 +78,14 @@
                             <TableColumn fx:id="colUId" text="ID" prefWidth="60"/>
                             <TableColumn fx:id="colUName" text="Nombre" prefWidth="190"/>
                             <TableColumn fx:id="colUEmail" text="Correo" prefWidth="220"/>
-                            <TableColumn fx:id="colURole" text="Rol" prefWidth="105"/>
+                            <TableColumn fx:id="colURole" text="Rol" prefWidth="135"/>
                             <TableColumn fx:id="colUStatus" text="Estado" prefWidth="105"/>
                             <TableColumn fx:id="colUOrg" text="Organización" prefWidth="200"/>
                         </columns>
                     </TableView>
 
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <Button fx:id="toggleStatusBtn" text="Suspender / Reactivar" onAction="#onToggleUserStatus" styleClass="secondary-button"/>
+                        <Button fx:id="toggleStatusBtn" text="Cambiar Estado" onAction="#onToggleUserStatus" styleClass="secondary-button"/>
                         <Button fx:id="deleteUserBtn" text="Eliminar Cuenta" onAction="#onDeleteUser" styleClass="danger-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button fx:id="usersPrevBtn" text="← Anterior" onAction="#onUsersPrev" styleClass="secondary-button"/>
@@ -94,12 +95,12 @@
                 </VBox>
             </Tab>
 
-            <Tab text="Registrar Organizador (CU-15)">
+            <Tab text="Registrar Organizador">
                 <VBox spacing="16">
                     <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
                     <VBox maxWidth="480" spacing="14" styleClass="dark-panel">
                         <Label text="Alta de Organizador" styleClass="subtitle-label"/>
-                        <Label text="Se generará una contraseña temporal y se enviará por correo (Mailpit en desarrollo)."
+                        <Label text="Se generará una contraseña temporal y se enviará por correo electrónico al organizador."
                                wrapText="true" styleClass="info-text-secondary"/>
                         <VBox spacing="6">
                             <Label text="Nombre de contacto" styleClass="field-label"/>
@@ -113,7 +114,7 @@
                             <Label text="Nombre de la organización" styleClass="field-label"/>
                             <TextField fx:id="orgCompanyField" promptText="Producciones Demo S.A."/>
                         </VBox>
-                        <Button text="Crear Organizador" onAction="#onCreateOrganizer" styleClass="primary-button" maxWidth="Infinity"/>
+                        <Button text="Dar de Alta Organizador" onAction="#onCreateOrganizer" styleClass="primary-button" maxWidth="Infinity"/>
                         <Label fx:id="orgResultLabel" wrapText="true" styleClass="success-label"/>
                     </VBox>
                 </VBox>
@@ -123,9 +124,12 @@
                 <VBox spacing="12">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <Button text="Actualizar" onAction="#onLoadVenues" styleClass="secondary-button"/>
+                        <TextField fx:id="venueSearchField" promptText="Buscar recinto..." prefWidth="200" onAction="#onLoadVenues"/>
+                        <TextField fx:id="venueCityField" promptText="Ciudad..." prefWidth="160" onAction="#onLoadVenues"/>
+                        <Button text="Buscar" onAction="#onLoadVenues" styleClass="secondary-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="+ Nuevo Recinto" onAction="#onCreateVenue" styleClass="primary-button"/>
+                        <Button text="Editar Recinto" onAction="#onEditVenue" styleClass="secondary-button"/>
                         <Button text="Eliminar Recinto" onAction="#onDeleteVenue" styleClass="danger-button"/>
                     </HBox>
                     <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">

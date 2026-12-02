@@ -9,10 +9,12 @@ import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.service.CatalogService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.InputValidator;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -23,6 +25,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.util.StringConverter;
 
 import java.util.Optional;
 
@@ -36,6 +39,7 @@ public class AdminController {
     @FXML private Label sumUsersDetail;
     @FXML private Label sumSalesLabel;
     @FXML private Label sumSalesDetail;
+    @FXML private Label sumGeneratedLabel;
     @FXML private Label sumWarningLabel;
 
     @FXML private ComboBox<String> userRoleFilter;
@@ -60,6 +64,8 @@ public class AdminController {
     @FXML private TextField orgCompanyField;
     @FXML private Label orgResultLabel;
 
+    @FXML private TextField venueSearchField;
+    @FXML private TextField venueCityField;
     @FXML private TableView<Venue> venuesTable;
     @FXML private TableColumn<Venue, String> colVId;
     @FXML private TableColumn<Venue, String> colVName;
@@ -75,16 +81,35 @@ public class AdminController {
     @FXML
     public void initialize() {
         userRoleFilter.getItems().addAll("Todos", "BUYER", "STAFF", "ORGANIZER", "ADMIN");
+        userRoleFilter.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String v) {
+                return (v == null || "Todos".equals(v)) ? "Todos los roles" : Formatters.roleLabel(v);
+            }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
         userRoleFilter.getSelectionModel().selectFirst();
+
         userStatusFilter.getItems().addAll("Todos", "ACTIVE", "SUSPENDED");
+        userStatusFilter.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String v) {
+                return (v == null || "Todos".equals(v)) ? "Todos los estados" : Formatters.statusLabel(v);
+            }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
         userStatusFilter.getSelectionModel().selectFirst();
 
         colUId.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getId())));
         colUName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
         colUEmail.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getEmail()));
-        colURole.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRole()));
+        colURole.setCellValueFactory(c -> new SimpleStringProperty(Formatters.roleLabel(c.getValue().getRole())));
         colUStatus.setCellValueFactory(c -> new SimpleStringProperty(
-                c.getValue().getDeletedAt() != null ? "ELIMINADO" : Formatters.statusLabel(c.getValue().getStatus())));
+                c.getValue().getDeletedAt() != null ? "Eliminado" : Formatters.statusLabel(c.getValue().getStatus())));
         colUOrg.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getOrganizationName() != null ? c.getValue().getOrganizationName() : ""));
 
@@ -117,30 +142,37 @@ public class AdminController {
     }
 
     private void renderSummary(AdminSummary s) {
+        if (sumGeneratedLabel != null && s.getGeneratedAt() != null) {
+            sumGeneratedLabel.setText("Actualizado: " + Formatters.formatInstant(s.getGeneratedAt()));
+        }
         sumEventsLabel.setText(String.valueOf(s.getEventsTotal()));
-        sumEventsDetail.setText("Publicados: " + s.getEventsByStatus().getOrDefault("PUBLISHED", 0)
-                + " · Borrador: " + s.getEventsByStatus().getOrDefault("DRAFT", 0)
-                + " · Próximos: " + s.getEventsUpcoming());
+        sumEventsDetail.setText("Pub: " + s.getEventsByStatus().getOrDefault("PUBLISHED", 0)
+                + " · Borr: " + s.getEventsByStatus().getOrDefault("DRAFT", 0)
+                + " · Canc: " + s.getEventsByStatus().getOrDefault("CANCELLED", 0)
+                + " · Próx: " + s.getEventsUpcoming());
         sumVenuesLabel.setText(String.valueOf(s.getVenuesTotal()));
 
         if (s.getUnavailableSections().contains("users") || s.getUsersTotal() == null) {
             sumUsersLabel.setText("No disponible");
-            sumUsersDetail.setText("IdentityService sin respuesta");
+            sumUsersDetail.setText("Servicio de usuarios sin respuesta");
         } else {
             sumUsersLabel.setText(String.valueOf(s.getUsersTotal()));
-            sumUsersDetail.setText("Suspendidos: " + s.getUsersSuspended());
+            sumUsersDetail.setText("Suspendidos: " + s.getUsersSuspended()
+                    + " · Compradores: " + s.getUsersByRole().getOrDefault("BUYER", 0)
+                    + " · Org: " + s.getUsersByRole().getOrDefault("ORGANIZER", 0)
+                    + " · Staff: " + s.getUsersByRole().getOrDefault("STAFF", 0));
         }
 
         if (s.getUnavailableSections().contains("sales") || s.getSalesGrossRevenue() == null) {
             sumSalesLabel.setText("No disponible");
-            sumSalesDetail.setText("PurchaseService sin respuesta");
+            sumSalesDetail.setText("Servicio de ventas sin respuesta");
         } else {
             sumSalesLabel.setText(Formatters.formatMoney(s.getSalesGrossRevenue()));
             sumSalesDetail.setText("Compras pagadas: " + s.getSalesPurchases());
         }
 
         if (!s.getUnavailableSections().isEmpty()) {
-            sumWarningLabel.setText("Secciones temporalmente no disponibles: " + String.join(", ", s.getUnavailableSections()));
+            sumWarningLabel.setText("Algunas métricas no están disponibles temporalmente.");
         }
     }
 
@@ -194,7 +226,7 @@ public class AdminController {
         AsyncTask.run(
                 () -> authService.adminChangeUserStatus(sel.getId(), nextStatus),
                 updated -> {
-                    feedbackLabel.setText("Usuario " + updated.getEmail() + " -> " + updated.getStatus());
+                    feedbackLabel.setText("Estado actualizado: " + updated.getEmail() + " (" + Formatters.statusLabel(updated.getStatus()) + ")");
                     loadUsers();
                 },
                 err -> feedbackLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error cambiando estado.")
@@ -205,6 +237,9 @@ public class AdminController {
     public void onDeleteUser() {
         User sel = usersTable.getSelectionModel().getSelectedItem();
         if (sel == null) return;
+        if (!confirmAction("Eliminar Cuenta", "¿Eliminar lógicamente la cuenta '" + sel.getEmail() + "'?")) {
+            return;
+        }
         AsyncTask.run(
                 () -> {
                     authService.adminDeleteUser(sel.getId());
@@ -223,8 +258,10 @@ public class AdminController {
         String name = orgNameField.getText().trim();
         String email = orgEmailField.getText().trim();
         String org = orgCompanyField.getText().trim();
-        if (name.isBlank() || email.isBlank() || org.isBlank()) {
-            orgResultLabel.setText("Completa todos los campos del organizador.");
+        if (!InputValidator.isWithinLength(name, 1, 120)
+                || !InputValidator.isValidEmail(email)
+                || !InputValidator.isWithinLength(org, 1, 160)) {
+            orgResultLabel.setText("Verifica los campos: nombre (máx. 120), correo válido (máx. 255) y organización (máx. 160).");
             return;
         }
         AsyncTask.run(
@@ -244,8 +281,10 @@ public class AdminController {
 
     @FXML
     public void onLoadVenues() {
+        String city = venueCityField != null ? venueCityField.getText() : null;
+        String q = venueSearchField != null ? venueSearchField.getText() : null;
         AsyncTask.run(
-                () -> catalogService.listVenues(null, null, 1, 100),
+                () -> catalogService.listVenues(city, q, 1, 100),
                 page -> venuesTable.getItems().setAll(page.getItems()),
                 err -> feedbackLabel.setText("Error cargando recintos.")
         );
@@ -253,8 +292,22 @@ public class AdminController {
 
     @FXML
     public void onCreateVenue() {
+        openVenueDialog(null);
+    }
+
+    @FXML
+    public void onEditVenue() {
+        Venue sel = venuesTable.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            feedbackLabel.setText("Selecciona un recinto para editar.");
+            return;
+        }
+        openVenueDialog(sel);
+    }
+
+    private void openVenueDialog(Venue existing) {
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Nuevo Recinto");
+        dialog.setTitle(existing == null ? "Nuevo Recinto" : "Editar Recinto");
         dialog.initOwner(ViewNavigator.getPrimaryStage());
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
 
@@ -262,9 +315,9 @@ public class AdminController {
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(16));
-        TextField nameF = new TextField();
-        TextField addrF = new TextField();
-        TextField cityF = new TextField();
+        TextField nameF = new TextField(existing != null ? existing.getName() : "");
+        TextField addrF = new TextField(existing != null ? existing.getAddress() : "");
+        TextField cityF = new TextField(existing != null ? existing.getCity() : "");
         grid.addRow(0, new Label("Nombre:"), nameF);
         grid.addRow(1, new Label("Dirección:"), addrF);
         grid.addRow(2, new Label("Ciudad:"), cityF);
@@ -273,13 +326,25 @@ public class AdminController {
         Optional<ButtonType> res = dialog.showAndWait();
         if (res.isEmpty() || res.get() != ButtonType.OK) return;
 
+        String name = nameF.getText() == null ? "" : nameF.getText().trim();
+        String addr = addrF.getText() == null ? "" : addrF.getText().trim();
+        String city = cityF.getText() == null ? "" : cityF.getText().trim();
+        if (!InputValidator.isWithinLength(name, 1, 160)
+                || !InputValidator.isWithinLength(addr, 1, 255)
+                || !InputValidator.isWithinLength(city, 1, 120)) {
+            feedbackLabel.setText("Verifica longitudes de recinto: nombre (máx. 160), dirección (máx. 255), ciudad (máx. 120).");
+            return;
+        }
+
         AsyncTask.run(
-                () -> catalogService.createVenue(nameF.getText().trim(), addrF.getText().trim(), cityF.getText().trim()),
+                () -> existing == null
+                        ? catalogService.createVenue(name, addr, city)
+                        : catalogService.updateVenue(existing.getId(), name, addr, city),
                 v -> {
-                    feedbackLabel.setText("Recinto creado: " + v.getName());
+                    feedbackLabel.setText("Recinto guardado: " + v.getName());
                     onLoadVenues();
                 },
-                err -> feedbackLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error creando recinto.")
+                err -> feedbackLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error guardando recinto.")
         );
     }
 
@@ -288,6 +353,9 @@ public class AdminController {
         Venue sel = venuesTable.getSelectionModel().getSelectedItem();
         if (sel == null) {
             feedbackLabel.setText("Selecciona un recinto.");
+            return;
+        }
+        if (!confirmAction("Eliminar Recinto", "¿Eliminar el recinto '" + sel.getName() + "'?")) {
             return;
         }
         AsyncTask.run(
@@ -301,5 +369,12 @@ public class AdminController {
                 },
                 err -> feedbackLabel.setText(err instanceof ApiException a ? a.getMessage() : "No se pudo eliminar el recinto.")
         );
+    }
+
+    private boolean confirmAction(String title, String message) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
+        confirm.setTitle(title);
+        confirm.initOwner(ViewNavigator.getPrimaryStage());
+        return confirm.showAndWait().filter(b -> b == ButtonType.OK).isPresent();
     }
 }

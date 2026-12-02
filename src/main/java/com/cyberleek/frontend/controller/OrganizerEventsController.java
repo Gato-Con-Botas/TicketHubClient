@@ -10,6 +10,7 @@ import com.cyberleek.frontend.service.CatalogService;
 import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.InputValidator;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -31,6 +32,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.util.StringConverter;
 
 import java.io.File;
 import java.math.BigDecimal;
@@ -84,6 +86,15 @@ public class OrganizerEventsController {
     @FXML
     public void initialize() {
         statusFilterCombo.getItems().addAll("Todos", "DRAFT", "PUBLISHED", "CANCELLED");
+        statusFilterCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String v) {
+                return (v == null || "Todos".equals(v)) ? "Todos los estados" : Formatters.statusLabel(v);
+            }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
         statusFilterCombo.getSelectionModel().selectFirst();
 
         colEvId.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getId())));
@@ -198,6 +209,17 @@ public class OrganizerEventsController {
 
         ComboBox<String> catCombo = new ComboBox<>(FXCollections.observableArrayList(
                 "CONCERT", "RECITAL", "FESTIVAL", "THEATER", "SPORTS", "OTHER"));
+        catCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String object) {
+                return Formatters.categoryLabel(object);
+            }
+
+            @Override
+            public String fromString(String string) {
+                return string;
+            }
+        });
         catCombo.setValue(existing != null ? existing.getCategory() : "CONCERT");
 
         ComboBox<Venue> venueCombo = new ComboBox<>(FXCollections.observableArrayList(venues));
@@ -230,12 +252,24 @@ public class OrganizerEventsController {
         if (res.isEmpty() || res.get() != ButtonType.OK) return;
 
         try {
+            String title = titleField.getText() == null ? "" : titleField.getText().trim();
+            String desc = descArea.getText() == null ? "" : descArea.getText().trim();
+            if (title.isBlank() || desc.isBlank() || datePicker.getValue() == null || venueCombo.getValue() == null) {
+                showErrorAlert("Por favor llene todos los campos requeridos");
+                return;
+            }
+            if (!InputValidator.isWithinLength(title, 1, 160) || !InputValidator.isWithinLength(desc, 1, 5000)) {
+                showErrorAlert("El título debe tener máximo 160 caracteres y la descripción máximo 5000.");
+                return;
+            }
             LocalTime time = LocalTime.parse(timeField.getText().trim());
             Instant startsAt = LocalDateTime.of(datePicker.getValue(), time)
                     .atZone(ZoneId.systemDefault()).toInstant();
+            if (!startsAt.isAfter(Instant.now())) {
+                showErrorAlert("La fecha y hora del evento deben ser futuras.");
+                return;
+            }
             long venueId = venueCombo.getValue().getId();
-            String title = titleField.getText().trim();
-            String desc = descArea.getText().trim();
             String cat = catCombo.getValue();
 
             AsyncTask.run(
@@ -315,6 +349,10 @@ public class OrganizerEventsController {
             setFeedback("Selecciona un evento.");
             return;
         }
+        if (!confirmAction("Cancelar Evento",
+                "¿Cancelar '" + selected.getTitle() + "'? Esto cancelará sus boletos emitidos y no podrá deshacerse.")) {
+            return;
+        }
         AsyncTask.run(
                 () -> catalogService.changeEventStatus(selected.getId(), "CANCELLED"),
                 ev -> {
@@ -330,6 +368,10 @@ public class OrganizerEventsController {
         Event selected = eventsTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             setFeedback("Selecciona un evento DRAFT.");
+            return;
+        }
+        if (!confirmAction("Eliminar Borrador",
+                "¿Eliminar el borrador '" + selected.getTitle() + "' y sus zonas configuradas?")) {
             return;
         }
         AsyncTask.run(
@@ -373,7 +415,7 @@ public class OrganizerEventsController {
         cName.setPrefWidth(150);
 
         TableColumn<ZoneDetail, String> cType = new TableColumn<>("Tipo");
-        cType.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getType()));
+        cType.setCellValueFactory(c -> new SimpleStringProperty(Formatters.zoneTypeLabel(c.getValue().getType())));
         cType.setPrefWidth(100);
 
         TableColumn<ZoneDetail, String> cPrice = new TableColumn<>("Precio");
@@ -413,6 +455,13 @@ public class OrganizerEventsController {
         TextField zName = new TextField();
         zName.setPromptText("Nombre zona");
         ComboBox<String> zType = new ComboBox<>(FXCollections.observableArrayList("NUMBERED", "GENERAL"));
+        zType.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String v) { return Formatters.zoneTypeLabel(v); }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
         zType.setValue("NUMBERED");
         TextField zPrice = new TextField();
         zPrice.setPromptText("Precio (ej. 1500.00)");
@@ -427,6 +476,12 @@ public class OrganizerEventsController {
                 String type = zType.getValue();
                 BigDecimal price = new BigDecimal(zPrice.getText().trim());
                 int cap = Integer.parseInt(zCap.getText().trim());
+                if (!InputValidator.isWithinLength(name, 1, 80)
+                        || !InputValidator.isValidZonePrice(price)
+                        || !InputValidator.isValidZoneCapacity(cap)) {
+                    dlgMsg.setText("Verifica: nombre (1-80), precio (>= 0, máx 99999999.99) y capacidad (1-100000).");
+                    return;
+                }
                 AsyncTask.run(
                         () -> inventoryService.createZone(event.getId(), name, type, price, cap),
                         created -> {
@@ -447,9 +502,11 @@ public class OrganizerEventsController {
         HBox seatBar = new HBox(8);
         TextField rowsInput = new TextField();
         rowsInput.setPromptText("Filas para NUMBERED (ej. A:10, B:10)");
-        rowsInput.setPrefWidth(320);
+        rowsInput.setPrefWidth(280);
         Button genSeatsBtn = new Button("Generar Asientos");
         genSeatsBtn.getStyleClass().add("secondary-button");
+        Button editZoneBtn = new Button("Editar Zona");
+        editZoneBtn.getStyleClass().add("secondary-button");
         Button delZoneBtn = new Button("Borrar Zona");
         delZoneBtn.getStyleClass().add("danger-button");
 
@@ -466,7 +523,10 @@ public class OrganizerEventsController {
                             inventoryService.generateZoneSeats(sel.getId(), rows);
                             return null;
                         },
-                        v -> dlgMsg.setText("Asientos generados correctamente para " + sel.getName()),
+                        v -> {
+                            dlgMsg.setText("Asientos generados correctamente para " + sel.getName());
+                            reloadZones.run();
+                        },
                         err -> dlgMsg.setText(err instanceof ApiException a ? a.getMessage() : "Error generando asientos.")
                 );
             } catch (Exception ex) {
@@ -474,10 +534,22 @@ public class OrganizerEventsController {
             }
         });
 
+        editZoneBtn.setOnAction(ev -> {
+            ZoneDetail sel = zonesTable.getSelectionModel().getSelectedItem();
+            if (sel == null) {
+                dlgMsg.setText("Selecciona una zona para editar.");
+                return;
+            }
+            openEditZoneDialog(sel, dlgMsg, reloadZones);
+        });
+
         delZoneBtn.setOnAction(ev -> {
             ZoneDetail sel = zonesTable.getSelectionModel().getSelectedItem();
             if (sel == null) {
                 dlgMsg.setText("Selecciona una zona para borrar.");
+                return;
+            }
+            if (!confirmAction("Eliminar Zona", "¿Eliminar la zona '" + sel.getName() + "'?")) {
                 return;
             }
             AsyncTask.run(
@@ -493,24 +565,93 @@ public class OrganizerEventsController {
             );
         });
 
-        seatBar.getChildren().addAll(rowsInput, genSeatsBtn, delZoneBtn);
+        seatBar.getChildren().addAll(rowsInput, genSeatsBtn, editZoneBtn, delZoneBtn);
         root.getChildren().addAll(zonesTable, addBar, seatBar, dlgMsg);
         dialog.getDialogPane().setContent(root);
         dialog.showAndWait();
     }
 
+    private void openEditZoneDialog(ZoneDetail sel, Label dlgMsg, Runnable reloadZones) {
+        Dialog<ButtonType> editDlg = new Dialog<>();
+        editDlg.setTitle("Editar Zona — " + sel.getName());
+        editDlg.initOwner(ViewNavigator.getPrimaryStage());
+        editDlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        GridPane g = new GridPane();
+        g.setHgap(10);
+        g.setVgap(10);
+        g.setPadding(new Insets(16));
+
+        TextField nameF = new TextField(sel.getName());
+        Label typeLbl = new Label(sel.getType() + " (no editable)");
+        TextField priceF = new TextField(sel.getPrice() != null ? sel.getPrice().toPlainString() : "0.00");
+        TextField capF = new TextField(String.valueOf(sel.getCapacity()));
+
+        g.addRow(0, new Label("Nombre:"), nameF);
+        g.addRow(1, new Label("Tipo:"), typeLbl);
+        g.addRow(2, new Label("Precio (MXN):"), priceF);
+        g.addRow(3, new Label("Capacidad:"), capF);
+        editDlg.getDialogPane().setContent(g);
+
+        Optional<ButtonType> res = editDlg.showAndWait();
+        if (res.isEmpty() || res.get() != ButtonType.OK) return;
+
+        try {
+            String name = nameF.getText() == null ? "" : nameF.getText().trim();
+            BigDecimal price = new BigDecimal(priceF.getText().trim());
+            int cap = Integer.parseInt(capF.getText().trim());
+            if (!InputValidator.isWithinLength(name, 1, 80)
+                    || !InputValidator.isValidZonePrice(price)
+                    || !InputValidator.isValidZoneCapacity(cap)) {
+                dlgMsg.setText("Verifica: nombre (1-80), precio (>= 0, máx 99999999.99) y capacidad (1-100000).");
+                return;
+            }
+            AsyncTask.run(
+                    () -> inventoryService.updateZone(sel.getId(), name, sel.getType(), price, cap),
+                    updated -> {
+                        dlgMsg.setText("Zona actualizada: " + updated.getName());
+                        reloadZones.run();
+                    },
+                    err -> dlgMsg.setText(err instanceof ApiException a ? a.getMessage() : "Error actualizando zona.")
+            );
+        } catch (Exception ex) {
+            dlgMsg.setText("Verifica precio decimal y capacidad entera.");
+        }
+    }
+
     private List<InventoryService.SeatRowInput> parseRowsInput(String raw) {
         List<InventoryService.SeatRowInput> rows = new ArrayList<>();
+        java.util.Set<String> seenLabels = new java.util.HashSet<>();
         String[] parts = raw.split(",");
         for (String p : parts) {
             String[] kv = p.trim().split(":");
             if (kv.length != 2) throw new IllegalArgumentException();
             String label = kv[0].trim();
             int count = Integer.parseInt(kv[1].trim());
+            if (!InputValidator.isWithinLength(label, 1, 10)
+                    || !seenLabels.add(label)
+                    || count < 1 || count > 500) {
+                throw new IllegalArgumentException();
+            }
             rows.add(new InventoryService.SeatRowInput(label, count));
         }
         if (rows.isEmpty()) throw new IllegalArgumentException();
         return rows;
+    }
+
+    private static class AssignedStaffRow {
+        final long userId;
+        final String label;
+
+        AssignedStaffRow(long userId, String label) {
+            this.userId = userId;
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
     }
 
     @FXML
@@ -529,7 +670,7 @@ public class OrganizerEventsController {
         box.setPadding(new Insets(14));
         box.setPrefWidth(480);
 
-        ListView<String> assignedList = new ListView<>();
+        ListView<AssignedStaffRow> assignedList = new ListView<>();
         assignedList.setPrefHeight(160);
         ComboBox<User> staffCombo = new ComboBox<>();
         staffCombo.setMaxWidth(Double.MAX_VALUE);
@@ -554,7 +695,7 @@ public class OrganizerEventsController {
                         String label = allStaff.stream().filter(u -> u.getId() == a.userId)
                                 .map(u -> u.getId() + " — " + u.getName() + " (" + u.getEmail() + ")")
                                 .findFirst().orElse("Usuario #" + a.userId);
-                        assignedList.getItems().add(label);
+                        assignedList.getItems().add(new AssignedStaffRow(a.userId, label));
                     }
                 },
                 err -> msg.setText(err instanceof ApiException a ? a.getMessage() : "Error cargando staff.")
@@ -582,12 +723,11 @@ public class OrganizerEventsController {
         Button removeBtn = new Button("Quitar Seleccionado");
         removeBtn.getStyleClass().add("danger-button");
         removeBtn.setOnAction(ev -> {
-            String sel = assignedList.getSelectionModel().getSelectedItem();
-            if (sel == null || !sel.contains(" ")) return;
-            long userId = Long.parseLong(sel.split(" ")[0].replace("Usuario #", ""));
+            AssignedStaffRow sel = assignedList.getSelectionModel().getSelectedItem();
+            if (sel == null) return;
             AsyncTask.run(
                     () -> {
-                        catalogService.unassignEventStaff(selected.getId(), userId);
+                        catalogService.unassignEventStaff(selected.getId(), sel.userId);
                         return null;
                     },
                     v -> {
@@ -599,7 +739,7 @@ public class OrganizerEventsController {
         });
 
         HBox btns = new HBox(10, assignBtn, removeBtn);
-        box.getChildren().addAll(new Label("Personal asignado:"), assignedList, new Label("Seleccionar Staff ACTIVE:"), staffCombo, btns, msg);
+        box.getChildren().addAll(new Label("Personal asignado:"), assignedList, new Label("Seleccionar personal activo:"), staffCombo, btns, msg);
         dialog.getDialogPane().setContent(box);
         dialog.showAndWait();
     }
@@ -650,10 +790,20 @@ public class OrganizerEventsController {
         Optional<ButtonType> res = dialog.showAndWait();
         if (res.isEmpty() || res.get() != ButtonType.OK) return;
 
+        String name = nameF.getText() == null ? "" : nameF.getText().trim();
+        String addr = addrF.getText() == null ? "" : addrF.getText().trim();
+        String city = cityF.getText() == null ? "" : cityF.getText().trim();
+        if (!InputValidator.isWithinLength(name, 1, 160)
+                || !InputValidator.isWithinLength(addr, 1, 255)
+                || !InputValidator.isWithinLength(city, 1, 120)) {
+            showErrorAlert("Verifica longitudes: nombre (máx. 160), dirección (máx. 255) y ciudad (máx. 120).");
+            return;
+        }
+
         AsyncTask.run(
                 () -> existing == null
-                        ? catalogService.createVenue(nameF.getText().trim(), addrF.getText().trim(), cityF.getText().trim())
-                        : catalogService.updateVenue(existing.getId(), nameF.getText().trim(), addrF.getText().trim(), cityF.getText().trim()),
+                        ? catalogService.createVenue(name, addr, city)
+                        : catalogService.updateVenue(existing.getId(), name, addr, city),
                 v -> {
                     setFeedback("Recinto guardado: " + v.getName());
                     onLoadVenues();
@@ -675,8 +825,8 @@ public class OrganizerEventsController {
     public void onRegisterStaff() {
         String name = staffNameField.getText().trim();
         String email = staffEmailField.getText().trim();
-        if (name.isBlank() || email.isBlank()) {
-            setFeedback("Ingresa nombre y correo del personal.");
+        if (!InputValidator.isWithinLength(name, 1, 120) || !InputValidator.isValidEmail(email)) {
+            setFeedback("Ingresa nombre (1-120 caracteres) y correo válido (máx. 255).");
             return;
         }
         AsyncTask.run(
@@ -695,6 +845,13 @@ public class OrganizerEventsController {
 
     private void setFeedback(String text) {
         feedbackLabel.setText(text);
+    }
+
+    private boolean confirmAction(String title, String message) {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
+        confirm.setTitle(title);
+        confirm.initOwner(ViewNavigator.getPrimaryStage());
+        return confirm.showAndWait().filter(b -> b == ButtonType.OK).isPresent();
     }
 
     private void showErrorAlert(String message) {

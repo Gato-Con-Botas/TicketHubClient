@@ -53,10 +53,21 @@
             <HBox spacing="18" VBox.vgrow="ALWAYS">
                 <VBox styleClass="dark-panel" HBox.hgrow="ALWAYS" spacing="10">
                     <Label text="Boletos Vendidos por Zona" styleClass="subtitle-label"/>
-                    <BarChart fx:id="zoneBarChart" legendVisible="false" VBox.vgrow="ALWAYS">
+                    <BarChart fx:id="zoneBarChart" legendVisible="false" animated="false" prefHeight="240">
                         <xAxis><CategoryAxis label="Zona"/></xAxis>
                         <yAxis><NumberAxis label="Vendidos"/></yAxis>
                     </BarChart>
+                    <Label text="Detalle por Zona" styleClass="subtitle-label"/>
+                    <TableView fx:id="zoneSalesTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colZoneName" text="Zona" prefWidth="130"/>
+                            <TableColumn fx:id="colZonePrice" text="Precio" prefWidth="110"/>
+                            <TableColumn fx:id="colZoneCapacity" text="Capacidad" prefWidth="80"/>
+                            <TableColumn fx:id="colZoneReserved" text="Reserv." prefWidth="70"/>
+                            <TableColumn fx:id="colZoneSold" text="Vendidos" prefWidth="75"/>
+                            <TableColumn fx:id="colZoneRevenue" text="Ingresos" prefWidth="125"/>
+                        </columns>
+                    </TableView>
                 </VBox>
 
                 <VBox styleClass="dark-panel" prefWidth="400" spacing="10">
