@@ -94,13 +94,20 @@ public class AuthService {
             return null;
         }
         try {
-            if (api.refresh()) {
+            if (api.refresh(false)) {
                 return getMe();
             }
         } catch (Exception ignored) {
             api.clearTokens();
         }
         return null;
+    }
+
+    public static boolean isPasswordWithinByteLimit(String password) {
+        if (password == null) {
+            return false;
+        }
+        return password.length() >= 8 && password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
     public void changePassword(String currentPassword, String newPassword) throws Exception {

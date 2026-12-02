@@ -72,7 +72,7 @@ public class PurchaseService {
         p.setTotal(new BigDecimal(n.get("total").asText("0.00")));
         p.setCurrency(n.path("currency").asText("MXN"));
         p.setPaymentProvider(n.path("paymentProvider").asText("stripe"));
-        p.setPaymentReference(n.path("paymentReference").asText(""));
+        p.setPaymentReference(n.hasNonNull("paymentReference") ? n.get("paymentReference").asText() : "");
         p.setStatus(n.get("status").asText());
         p.setFailedAttempts(n.path("failedAttempts").asInt(0));
         if (n.hasNonNull("createdAt")) {

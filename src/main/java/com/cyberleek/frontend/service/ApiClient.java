@@ -102,15 +102,15 @@ public class ApiClient {
     }
 
     public HttpRequest.Builder request(String method, String path, Object body) throws IOException {
-        HttpRequest.BodyPublisher pub = (body == null)
-                ? HttpRequest.BodyPublishers.noBody()
-                : HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body), StandardCharsets.UTF_8);
-
-        return HttpRequest.newBuilder(URI.create(baseUrl + path))
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
                 .timeout(Duration.ofSeconds(30))
-                .header("Accept", "application/json")
-                .header("Content-Type", "application/json")
-                .method(method, pub);
+                .header("Accept", "application/json");
+        if (body == null) {
+            return builder.method(method, HttpRequest.BodyPublishers.noBody());
+        }
+        HttpRequest.BodyPublisher pub = HttpRequest.BodyPublishers.ofString(
+                mapper.writeValueAsString(body), StandardCharsets.UTF_8);
+        return builder.header("Content-Type", "application/json").method(method, pub);
     }
 
     private HttpRequest withToken(HttpRequest.Builder b) {
@@ -123,6 +123,10 @@ public class ApiClient {
     }
 
     public synchronized boolean refresh() throws IOException, InterruptedException {
+        return refresh(true);
+    }
+
+    public synchronized boolean refresh(boolean notifyOnExpired) throws IOException, InterruptedException {
         String currentRefresh = this.refreshToken;
         if (currentRefresh == null || currentRefresh.isBlank()) {
             return false;
@@ -132,7 +136,7 @@ public class ApiClient {
         if (res.statusCode() != 200) {
             clearTokens();
             Runnable cb = this.onSessionExpired;
-            if (cb != null) {
+            if (notifyOnExpired && cb != null) {
                 cb.run();
             }
             return false;
