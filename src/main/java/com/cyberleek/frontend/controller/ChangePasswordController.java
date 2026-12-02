@@ -38,8 +38,8 @@ public class ChangePasswordController {
         String next = newPasswordField.getText();
         String confirm = confirmPasswordField.getText();
 
-        if (current == null || current.isBlank() || next == null || next.length() < 8 || next.length() > 72) {
-            messageLabel.setText("La nueva contraseña debe tener entre 8 y 72 caracteres.");
+        if (current == null || current.isBlank() || !AuthService.isPasswordWithinByteLimit(next)) {
+            messageLabel.setText("La nueva contraseña debe tener mínimo 8 caracteres y máximo 72 bytes UTF-8.");
             return;
         }
         if (!next.equals(confirm)) {
@@ -73,8 +73,16 @@ public class ChangePasswordController {
     @FXML
     public void onCancel() {
         if (mandatory) {
-            authService.logout();
-            ViewNavigator.showLogin(null);
+            saveButton.setDisable(true);
+            cancelButton.setDisable(true);
+            AsyncTask.run(
+                    () -> {
+                        authService.logout();
+                        return null;
+                    },
+                    v -> ViewNavigator.showLogin(null),
+                    err -> ViewNavigator.showLogin(null)
+            );
         } else {
             ViewNavigator.showMainLayout();
         }

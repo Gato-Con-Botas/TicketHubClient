@@ -4,7 +4,10 @@ import com.cyberleek.frontend.TicketHubApp;
 import com.cyberleek.frontend.service.ApiException;
 import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.util.AsyncTask;
+import com.cyberleek.frontend.util.InputValidator;
+import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -56,7 +59,7 @@ public class LoginController {
 
     @FXML
     public void onCheckHealth() {
-        healthStatusLabel.setText("Comprobando API...");
+        healthStatusLabel.setText("Comprobando conexión...");
         AsyncTask.run(
                 authService::getHealth,
                 health -> {
@@ -64,21 +67,19 @@ public class LoginController {
                             .filter(s -> !"UP".equalsIgnoreCase(s))
                             .count();
                     if (downCount == 0) {
-                        healthStatusLabel.setText("API en línea (" + health.services.size() + " servicios UP)");
+                        healthStatusLabel.setText("Servidor en línea");
                         healthStatusLabel.setStyle("-fx-text-fill: #4caf50;");
                     } else {
-                        StringBuilder sb = new StringBuilder("API parcial: ");
-                        for (Map.Entry<String, String> e : health.services.entrySet()) {
-                            if (!"UP".equalsIgnoreCase(e.getValue())) {
-                                sb.append(e.getKey()).append("=DOWN ");
-                            }
-                        }
-                        healthStatusLabel.setText(sb.toString().trim());
+                        StringBuilder sb = new StringBuilder("Conexión parcial (");
+                        sb.append(downCount).append(" servicio").append(downCount == 1 ? "" : "s").append(" no disponible");
+                        if (downCount > 1) sb.append("s");
+                        sb.append(")");
+                        healthStatusLabel.setText(sb.toString());
                         healthStatusLabel.setStyle("-fx-text-fill: #ffb300;");
                     }
                 },
                 err -> {
-                    healthStatusLabel.setText("Sin conexión con el Gateway (localhost:8080)");
+                    healthStatusLabel.setText("Sin conexión con el servidor");
                     healthStatusLabel.setStyle("-fx-text-fill: #ff6b6b;");
                 }
         );
@@ -119,8 +120,16 @@ public class LoginController {
         String email = regEmailField.getText() == null ? "" : regEmailField.getText().trim();
         String password = regPasswordField.getText() == null ? "" : regPasswordField.getText();
 
-        if (name.isBlank() || email.isBlank() || password.length() < 8) {
-            showError("Completa nombre, correo válido y contraseña de al menos 8 caracteres.");
+        if (!InputValidator.isWithinLength(name, 1, 120)) {
+            showError("El nombre debe tener entre 1 y 120 caracteres.");
+            return;
+        }
+        if (!InputValidator.isValidEmail(email)) {
+            showError("Ingresa un correo electrónico válido (máximo 255 caracteres).");
+            return;
+        }
+        if (!AuthService.isPasswordWithinByteLimit(password)) {
+            showError("La contraseña debe tener mínimo 8 caracteres y máximo 72 bytes UTF-8.");
             return;
         }
 
@@ -134,6 +143,11 @@ public class LoginController {
                 },
                 user -> {
                     registerButton.setDisable(false);
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION, "Registro exitoso");
+                    ok.setTitle("Registro de Cuenta");
+                    ok.setHeaderText(null);
+                    ok.initOwner(ViewNavigator.getPrimaryStage());
+                    ok.showAndWait();
                     TicketHubApp.routeAuthenticatedUser(user);
                 },
                 err -> {

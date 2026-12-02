@@ -22,7 +22,7 @@
             <Label text="Sistema de Boletos · CyberLeek" styleClass="info-text-secondary"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="healthStatusLabel" text="Verificando servidor..." styleClass="info-text-secondary"/>
-            <Button text="Comprobar API" onAction="#onCheckHealth" styleClass="secondary-button"/>
+            <Button text="Comprobar conexión" onAction="#onCheckHealth" styleClass="secondary-button"/>
         </HBox>
     </top>
 
