@@ -10,10 +10,12 @@ import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.service.PurchaseService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.InputValidator;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -63,9 +65,9 @@ public class CheckoutController {
     @FXML
     public void initialize() {
         paymentMethodCombo.getItems().addAll(
-                new PaymentOption("pm_card_visa", "pm_card_visa — Tarjeta aprobada (Stripe Test)"),
-                new PaymentOption("pm_card_chargeDeclined", "pm_card_chargeDeclined — Tarjeta rechazada (402)"),
-                new PaymentOption("CUSTOM", "Otro token de prueba...")
+                new PaymentOption("pm_card_visa", "Tarjeta Visa de prueba (Aprobada)"),
+                new PaymentOption("pm_card_chargeDeclined", "Tarjeta de prueba (Rechazada)"),
+                new PaymentOption("CUSTOM", "Otro token de método de pago...")
         );
         paymentMethodCombo.getSelectionModel().selectFirst();
     }
@@ -79,7 +81,7 @@ public class CheckoutController {
         } else {
             eventInfoLabel.setText("Evento #" + reservation.getEventId());
         }
-        reservationIdLabel.setText("Reserva #" + reservation.getId() + " · Estado: " + reservation.getStatus());
+        reservationIdLabel.setText("Reserva #" + reservation.getId());
 
         itemsBox.getChildren().clear();
         for (ReservationItem item : reservation.getItems()) {
@@ -110,7 +112,9 @@ public class CheckoutController {
             if (secondsLeft <= 0) {
                 stopTimer();
                 SessionManager.getInstance().setActiveReservation(null);
-                showInfoAndReturn("Tiempo agotado", "Los 10 minutos de reserva expiraron y los asientos fueron liberados.");
+                Platform.runLater(() -> showInfoAndReturn(
+                        "Tiempo agotado",
+                        "Los 10 minutos de reserva expiraron y los asientos fueron liberados."));
             }
         }));
         timer.setCycleCount(Animation.INDEFINITE);
@@ -157,8 +161,8 @@ public class CheckoutController {
                 ? customTokenField.getText().trim()
                 : (opt != null ? opt.token : "pm_card_visa");
 
-        if (token.isBlank()) {
-            statusMessageLabel.setText("Ingresa un token de método de pago válido.");
+        if (!InputValidator.isWithinLength(token, 1, 255)) {
+            statusMessageLabel.setText("Ingresa un token de método de pago válido (1 a 255 caracteres).");
             return;
         }
 
@@ -239,13 +243,21 @@ public class CheckoutController {
                     returnToEventOrCatalog();
                 },
                 err -> {
-                    stopTimer();
-                    SessionManager.getInstance().setActiveReservation(null);
                     if (err instanceof ApiException apiEx && "RESERVATION_ALREADY_CONFIRMED".equals(apiEx.getCode())) {
+                        stopTimer();
+                        SessionManager.getInstance().setActiveReservation(null);
                         MainLayoutController main = ViewNavigator.getMainLayoutController();
                         if (main != null) main.openMyTickets();
+                    } else if (err instanceof ApiException apiEx && "RESERVATION_EXPIRED".equals(apiEx.getCode())) {
+                        stopTimer();
+                        SessionManager.getInstance().setActiveReservation(null);
+                        showInfoAndReturn("Reserva expirada", apiEx.getMessage());
                     } else {
-                        returnToEventOrCatalog();
+                        cancelReservationButton.setDisable(false);
+                        payButton.setDisable(false);
+                        statusMessageLabel.setText(err instanceof ApiException a
+                                ? a.getMessage()
+                                : "No se pudo cancelar la reserva. Intenta de nuevo.");
                     }
                 }
         );

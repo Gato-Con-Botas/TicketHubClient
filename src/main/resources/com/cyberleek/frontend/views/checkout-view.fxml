@@ -42,17 +42,17 @@
             </VBox>
 
             <VBox prefWidth="440" spacing="16" styleClass="dark-panel">
-                <Label text="Método de Pago (Stripe Test)" styleClass="title-label-light"/>
-                <Label text="Por seguridad del contrato API, no se capturan números reales de tarjeta; se envía un paymentMethodToken de prueba."
+                <Label text="Método de Pago (Simulación Stripe)" styleClass="title-label-light"/>
+                <Label text="Selecciona un método de pago de prueba para completar tu compra de forma segura."
                        wrapText="true" styleClass="info-text-secondary"/>
 
                 <VBox spacing="6">
-                    <Label text="Token de prueba" styleClass="field-label"/>
+                    <Label text="Método de pago" styleClass="field-label"/>
                     <ComboBox fx:id="paymentMethodCombo" maxWidth="Infinity" onAction="#onPaymentMethodChanged"/>
                 </VBox>
 
                 <VBox fx:id="customTokenBox" spacing="6" visible="false" managed="false">
-                    <Label text="Token personalizado (Stripe SDK)" styleClass="field-label"/>
+                    <Label text="Token de método de pago" styleClass="field-label"/>
                     <TextField fx:id="customTokenField" promptText="pm_..."/>
                 </VBox>
 

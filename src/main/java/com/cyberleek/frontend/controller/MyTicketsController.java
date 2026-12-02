@@ -8,12 +8,15 @@ import com.cyberleek.frontend.service.PurchaseService;
 import com.cyberleek.frontend.service.TicketService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -24,6 +27,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 
 public class MyTicketsController {
     @FXML private ComboBox<String> ticketStatusCombo;
@@ -57,6 +61,15 @@ public class MyTicketsController {
     @FXML
     public void initialize() {
         ticketStatusCombo.getItems().addAll("Todos", "VALID", "USED", "CANCELLED");
+        ticketStatusCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(String v) {
+                return (v == null || "Todos".equals(v)) ? "Todos los estados" : Formatters.statusLabel(v);
+            }
+
+            @Override
+            public String fromString(String s) { return s; }
+        });
         ticketStatusCombo.getSelectionModel().selectFirst();
 
         colPurchaseId.setCellValueFactory(c -> new SimpleStringProperty("#" + c.getValue().getId()));
@@ -124,12 +137,7 @@ public class MyTicketsController {
                 this::renderTickets,
                 err -> {
                     ticketsListBox.getChildren().clear();
-                    if (err instanceof ApiException apiEx && (apiEx.getStatus() == 404 || apiEx.getStatus() == 503)) {
-                        ticketsInfoLabel.setText("TicketService aún no tiene implementados los endpoints de boletos en el backend ("
-                                + apiEx.getStatus() + "). Puedes verificar tus compras en la pestaña 'Historial de Compras'.");
-                    } else {
-                        ticketsInfoLabel.setText(err instanceof ApiException a ? a.getMessage() : "No se pudieron cargar los boletos.");
-                    }
+                    ticketsInfoLabel.setText(err instanceof ApiException a ? a.getMessage() : "No se pudieron cargar los boletos.");
                 }
         );
     }
@@ -143,7 +151,21 @@ public class MyTicketsController {
         ticketsNextBtn.setDisable(ticketsPage >= ticketsTotalPages);
 
         if (page.getItems().isEmpty()) {
-            ticketsInfoLabel.setText("Aún no tienes boletos.");
+            ticketsInfoLabel.setText("Aún no tienes boletos");
+            VBox emptyBox = new VBox(12);
+            emptyBox.setAlignment(Pos.CENTER);
+            emptyBox.setPadding(new Insets(32));
+            emptyBox.getStyleClass().add("dark-panel");
+            Label emptyMsg = new Label("Aún no tienes boletos");
+            emptyMsg.getStyleClass().add("subtitle-label");
+            Button goCatalogBtn = new Button("Ir a Cartelera");
+            goCatalogBtn.getStyleClass().add("primary-button");
+            goCatalogBtn.setOnAction(ev -> {
+                MainLayoutController main = ViewNavigator.getMainLayoutController();
+                if (main != null) main.openView("catalog-view.fxml");
+            });
+            emptyBox.getChildren().addAll(emptyMsg, goCatalogBtn);
+            ticketsListBox.getChildren().add(emptyBox);
             return;
         }
         ticketsInfoLabel.setText("Mostrando " + page.getItems().size() + " de " + page.getTotalItems() + " boletos.");
@@ -196,7 +218,12 @@ public class MyTicketsController {
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
         Label statusBadge = new Label(Formatters.statusLabel(t.getStatus()));
-        statusBadge.getStyleClass().add("VALID".equals(t.getStatus()) ? "badge-valid" : "badge-used");
+        String badgeClass = switch (t.getStatus() == null ? "" : t.getStatus()) {
+            case "VALID" -> "badge-valid";
+            case "CANCELLED" -> "badge-cancelled";
+            default -> "badge-used";
+        };
+        statusBadge.getStyleClass().add(badgeClass);
         topRow.getChildren().addAll(title, sp, statusBadge);
 
         Label dateLbl = new Label("Fecha: " + Formatters.formatInstant(t.getEventStartsAt()));
@@ -209,6 +236,11 @@ public class MyTicketsController {
         seatLbl.setStyle("-fx-text-fill: #1a1a2e; -fx-font-weight: bold;");
 
         HBox actions = new HBox(10);
+        Button detailBtn = new Button("Ver QR / Detalle");
+        detailBtn.getStyleClass().add("primary-button");
+        detailBtn.setOnAction(ev -> openTicketDetailDialog(t));
+        actions.getChildren().add(detailBtn);
+
         if (t.getSignedToken() != null && !t.getSignedToken().isBlank()) {
             Button copyTokenBtn = new Button("Copiar Token QR");
             copyTokenBtn.getStyleClass().add("secondary-button");
@@ -221,9 +253,78 @@ public class MyTicketsController {
             actions.getChildren().add(copyTokenBtn);
         }
 
-        info.getChildren().addAll(topRow, dateLbl, venueLbl, seatLbl, actions);
+        info.getChildren().addAll(topRow, dateLbl, venueLbl, seatLbl);
+        if (t.getUsedAt() != null) {
+            Label usedLbl = new Label("Validado en entrada: " + Formatters.formatInstant(t.getUsedAt()));
+            usedLbl.setStyle("-fx-text-fill: #7f1d1d; -fx-font-size: 12px;");
+            info.getChildren().add(usedLbl);
+        } else if ("CANCELLED".equals(t.getStatus())) {
+            Label cancelledLbl = new Label("Este boleto fue cancelado y ya no es válido para el acceso.");
+            cancelledLbl.setStyle("-fx-text-fill: #7f1d1d; -fx-font-size: 12px;");
+            info.getChildren().add(cancelledLbl);
+        }
+        info.getChildren().add(actions);
         card.getChildren().addAll(qrBox, info);
         return card;
+    }
+
+    private void openTicketDetailDialog(Ticket fallback) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Detalle de Boleto Digital");
+        dialog.initOwner(ViewNavigator.getPrimaryStage());
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        VBox content = new VBox(12);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(18));
+        content.setPrefWidth(420);
+
+        Label titleLbl = new Label(fallback.getEventTitle());
+        titleLbl.getStyleClass().add("title-label-light");
+        titleLbl.setWrapText(true);
+
+        Label subLbl = new Label(fallback.getZoneName() + " · " + fallback.getSeatDisplay());
+        subLbl.getStyleClass().add("subtitle-label");
+
+        ImageView largeQr = new ImageView();
+        largeQr.setFitWidth(240);
+        largeQr.setFitHeight(240);
+        largeQr.setPreserveRatio(true);
+
+        Label metaLbl = new Label("Cargando información actualizada...");
+        metaLbl.setWrapText(true);
+        metaLbl.getStyleClass().add("info-text-secondary");
+
+        content.getChildren().addAll(titleLbl, subLbl, largeQr, metaLbl);
+        dialog.getDialogPane().setContent(content);
+
+        AsyncTask.run(
+                () -> {
+                    Ticket fresh = ticketService.getTicket(fallback.getId());
+                    javafx.scene.image.Image qr = (fresh.getQrImageUrl() != null && !fresh.getQrImageUrl().isBlank())
+                            ? ticketService.downloadTicketQr(fresh.getQrImageUrl())
+                            : null;
+                    return new Object[]{fresh, qr};
+                },
+                res -> {
+                    Ticket fresh = (Ticket) res[0];
+                    javafx.scene.image.Image qr = (javafx.scene.image.Image) res[1];
+                    if (qr != null) largeQr.setImage(qr);
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("Estado: ").append(Formatters.statusLabel(fresh.getStatus()))
+                            .append("\nEvento: ").append(Formatters.formatInstant(fresh.getEventStartsAt()))
+                            .append("\nRecinto: ").append(fresh.getVenueName()).append(" · ").append(fresh.getEventCity())
+                            .append("\nEmitido: ").append(Formatters.formatInstant(fresh.getIssuedAt()))
+                            .append("\nID: ").append(fresh.getId());
+                    if (fresh.getUsedAt() != null) {
+                        sb.append("\nUsado el: ").append(Formatters.formatInstant(fresh.getUsedAt()));
+                    }
+                    metaLbl.setText(sb.toString());
+                },
+                err -> metaLbl.setText(err instanceof ApiException a ? a.getMessage() : "No se pudo actualizar el boleto.")
+        );
+
+        dialog.showAndWait();
     }
 
     private void loadPurchases() {

@@ -19,10 +19,10 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -94,11 +94,13 @@ public class EventDetailController {
 
     public void loadEvent(long eventId) {
         this.eventId = eventId;
+        this.highlightedUnavailableSeats.clear();
         reloadData();
     }
 
     private void reloadData() {
         errorLabel.setText("");
+        posterImageView.setImage(null);
         zonesContainer.getChildren().clear();
         selectedSeats.clear();
         generalQuantities.clear();
@@ -108,7 +110,7 @@ public class EventDetailController {
         boolean isBuyer = SessionManager.getInstance().hasRole("BUYER");
         reserveButton.setDisable(!isBuyer);
         if (!isBuyer) {
-            errorLabel.setText("Solo cuentas BUYER pueden reservar boletos.");
+            errorLabel.setText("Inicia sesión como Comprador para reservar boletos.");
         }
 
         AsyncTask.run(
@@ -147,7 +149,15 @@ public class EventDetailController {
             venueLabel.setText(ev.getVenue().getName() + " — " + ev.getVenue().getAddress() + ", " + ev.getVenue().getCity());
         }
         if (ev.getPosterUrl() != null && !ev.getPosterUrl().isBlank()) {
-            posterImageView.setImage(new Image(ev.getPosterUrl(), true));
+            AsyncTask.run(
+                    () -> catalogService.downloadPoster(ev.getPosterUrl()),
+                    img -> {
+                        if (img != null && !img.isError()) {
+                            posterImageView.setImage(img);
+                        }
+                    },
+                    err -> {}
+            );
         }
 
         soldOutBanner.setVisible(data.availability.soldOut);
@@ -163,7 +173,7 @@ public class EventDetailController {
 
             HBox header = new HBox(12);
             header.setAlignment(Pos.CENTER_LEFT);
-            Label zName = new Label(z.getName() + " (" + z.getType() + ")");
+            Label zName = new Label(z.getName() + " (" + Formatters.zoneTypeLabel(z.getType()) + ")");
             zName.getStyleClass().add("subtitle-label");
             Label zPrice = new Label(Formatters.formatMoney(z.getPrice()));
             zPrice.setStyle("-fx-text-fill: #4dd0e1; -fx-font-weight: bold;");
@@ -177,7 +187,12 @@ public class EventDetailController {
             if (z.isNumbered()) {
                 SeatMap map = data.seatMaps.get(z.getId());
                 if (map != null) {
-                    zoneBox.getChildren().add(buildSeatGrid(z, map));
+                    ScrollPane mapScroll = new ScrollPane(buildSeatGrid(z, map));
+                    mapScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+                    mapScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+                    mapScroll.setFitToHeight(true);
+                    mapScroll.setStyle("-fx-background-color: transparent;");
+                    zoneBox.getChildren().add(mapScroll);
                 }
             } else {
                 int maxQty = Math.min(10, Math.max(0, z.getAvailable()));
@@ -186,13 +201,29 @@ public class EventDetailController {
                 Label lbl = new Label("Cantidad de boletos generales:");
                 lbl.getStyleClass().add("field-label");
                 Spinner<Integer> spinner = new Spinner<>();
-                spinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, maxQty, 0));
+                SpinnerValueFactory.IntegerSpinnerValueFactory factory =
+                        new SpinnerValueFactory.IntegerSpinnerValueFactory(0, maxQty, 0);
+                spinner.setValueFactory(factory);
                 spinner.setDisable(maxQty == 0);
+                final boolean[] adjusting = {false};
                 spinner.valueProperty().addListener((obs, oldV, newV) -> {
-                    if (newV == 0) {
+                    if (adjusting[0]) return;
+                    int qty = newV == null ? 0 : newV;
+                    int otherCount = totalSelectedCountExcludingZone(z.getId());
+                    int maxAllowedForZone = Math.max(0, 10 - otherCount);
+                    if (qty > maxAllowedForZone) {
+                        adjusting[0] = true;
+                        factory.setValue(maxAllowedForZone);
+                        adjusting[0] = false;
+                        qty = maxAllowedForZone;
+                        errorLabel.setText("Máximo 10 boletos por reserva.");
+                    } else {
+                        errorLabel.setText("");
+                    }
+                    if (qty == 0) {
                         generalQuantities.remove(z.getId());
                     } else {
-                        generalQuantities.put(z.getId(), newV);
+                        generalQuantities.put(z.getId(), qty);
                     }
                     updateSummary();
                 });
@@ -257,6 +288,14 @@ public class EventDetailController {
 
     private int totalSelectedCount() {
         int gen = generalQuantities.values().stream().mapToInt(Integer::intValue).sum();
+        return selectedSeats.size() + gen;
+    }
+
+    private int totalSelectedCountExcludingZone(long excludedZoneId) {
+        int gen = generalQuantities.entrySet().stream()
+                .filter(e -> e.getKey() != excludedZoneId)
+                .mapToInt(Map.Entry::getValue)
+                .sum();
         return selectedSeats.size() + gen;
     }
 

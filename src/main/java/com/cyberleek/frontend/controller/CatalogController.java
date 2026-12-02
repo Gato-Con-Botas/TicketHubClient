@@ -14,15 +14,20 @@ import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
-import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 public class CatalogController {
     @FXML private HBox activeReservationBanner;
@@ -31,6 +36,8 @@ public class CatalogController {
     @FXML private TextField searchField;
     @FXML private ComboBox<CategoryOption> categoryCombo;
     @FXML private TextField cityField;
+    @FXML private DatePicker fromDatePicker;
+    @FXML private DatePicker toDatePicker;
     @FXML private Label emptyLabel;
     @FXML private FlowPane eventsFlow;
     @FXML private Button prevButton;
@@ -115,6 +122,8 @@ public class CatalogController {
         searchField.clear();
         cityField.clear();
         categoryCombo.getSelectionModel().selectFirst();
+        if (fromDatePicker != null) fromDatePicker.setValue(null);
+        if (toDatePicker != null) toDatePicker.setValue(null);
         currentPage = 1;
         loadEvents();
     }
@@ -140,13 +149,21 @@ public class CatalogController {
         CategoryOption catOpt = categoryCombo.getValue();
         String category = catOpt != null ? catOpt.value : null;
         String city = cityField.getText();
+        LocalDate fromDate = fromDatePicker != null ? fromDatePicker.getValue() : null;
+        LocalDate toDate = toDatePicker != null ? toDatePicker.getValue() : null;
+        if (fromDate != null && toDate != null && toDate.isBefore(fromDate)) {
+            statusLabel.setText("La fecha 'Hasta' no puede ser anterior a 'Desde'.");
+            return;
+        }
+        Instant from = fromDate != null ? fromDate.atStartOfDay(ZoneId.systemDefault()).toInstant() : null;
+        Instant to = toDate != null ? toDate.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant() : null;
 
         statusLabel.setText("Cargando eventos...");
         emptyLabel.setVisible(false);
         emptyLabel.setManaged(false);
 
         AsyncTask.run(
-                () -> catalogService.listPublicEvents(q, category, city, null, null, null, currentPage, 12),
+                () -> catalogService.listPublicEvents(q, category, city, null, from, to, currentPage, 12),
                 this::renderPage,
                 err -> {
                     eventsFlow.getChildren().clear();
@@ -166,7 +183,7 @@ public class CatalogController {
         statusLabel.setText("");
 
         if (page.getItems().isEmpty()) {
-            emptyLabel.setText("No se encontraron eventos con esos filtros.");
+            emptyLabel.setText("No se encontraron eventos");
             emptyLabel.setVisible(true);
             emptyLabel.setManaged(true);
             return;
@@ -193,17 +210,27 @@ public class CatalogController {
         StackPane.setAlignment(catBadge, Pos.TOP_LEFT);
         posterBox.getChildren().add(catBadge);
 
+        Label noPoster = new Label(ev.getTitle());
+        noPoster.setWrapText(true);
+        noPoster.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 12;");
+        posterBox.getChildren().add(0, noPoster);
+
         if (ev.getPosterUrl() != null && !ev.getPosterUrl().isBlank()) {
-            ImageView iv = new ImageView(new Image(ev.getPosterUrl(), true));
+            ImageView iv = new ImageView();
             iv.setFitWidth(253);
             iv.setFitHeight(140);
             iv.setPreserveRatio(false);
-            posterBox.getChildren().add(0, iv);
-        } else {
-            Label noPoster = new Label(ev.getTitle());
-            noPoster.setWrapText(true);
-            noPoster.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 12;");
-            posterBox.getChildren().add(0, noPoster);
+            AsyncTask.run(
+                    () -> catalogService.downloadPoster(ev.getPosterUrl()),
+                    img -> {
+                        if (img != null && !img.isError()) {
+                            iv.setImage(img);
+                            posterBox.getChildren().remove(noPoster);
+                            posterBox.getChildren().add(0, iv);
+                        }
+                    },
+                    err -> {}
+            );
         }
 
         Label title = new Label(ev.getTitle());

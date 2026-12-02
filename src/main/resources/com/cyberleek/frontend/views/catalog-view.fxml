@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
@@ -32,11 +33,13 @@
             </HBox>
 
             <HBox spacing="10" alignment="CENTER_LEFT">
-                <TextField fx:id="searchField" promptText="Buscar por título o descripción..." prefWidth="280"/>
-                <ComboBox fx:id="categoryCombo" prefWidth="170"/>
-                <TextField fx:id="cityField" promptText="Ciudad (ej. Zapopan)" prefWidth="190"/>
+                <TextField fx:id="searchField" promptText="Buscar por título o descripción..." prefWidth="240" onAction="#onSearch"/>
+                <ComboBox fx:id="categoryCombo" prefWidth="160"/>
+                <TextField fx:id="cityField" promptText="Ciudad (ej. Zapopan)" prefWidth="155" onAction="#onSearch"/>
+                <DatePicker fx:id="fromDatePicker" promptText="Desde" prefWidth="130"/>
+                <DatePicker fx:id="toDatePicker" promptText="Hasta" prefWidth="130"/>
                 <Button text="Buscar" onAction="#onSearch" styleClass="primary-button"/>
-                <Button text="Limpiar" onAction="#onClearFilters" styleClass="secondary-button"/>
+                <Button text="Limpiar filtros" onAction="#onClearFilters" styleClass="secondary-button"/>
             </HBox>
         </VBox>
     </top>
