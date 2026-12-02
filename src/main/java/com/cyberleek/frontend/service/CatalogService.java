@@ -165,15 +165,6 @@ public class CatalogService {
         api.call(api.request("DELETE", "/events/" + eventId + "/staff/" + userId, null), 204);
     }
 
-    public List<Event> listMyAssignedEvents() throws Exception {
-        JsonNode root = api.call(api.request("GET", "/staff/events", null), 200);
-        List<Event> list = new ArrayList<>();
-        for (JsonNode n : root) {
-            list.add(api.getMapper().treeToValue(n, Event.class));
-        }
-        return list;
-    }
-
     public AdminSummary getAdminSummary() throws Exception {
         JsonNode root = api.call(api.request("GET", "/admin/summary", null), 200);
         return parseAdminSummary(root);

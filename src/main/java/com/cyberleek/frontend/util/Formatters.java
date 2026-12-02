@@ -79,4 +79,24 @@ public final class Formatters {
             default -> status;
         };
     }
+
+    public static String roleLabel(String role) {
+        if (role == null) return "";
+        return switch (role) {
+            case "BUYER" -> "Comprador";
+            case "STAFF" -> "Personal de evento";
+            case "ORGANIZER" -> "Organizador";
+            case "ADMIN" -> "Administrador";
+            default -> role;
+        };
+    }
+
+    public static String zoneTypeLabel(String type) {
+        if (type == null) return "";
+        return switch (type) {
+            case "NUMBERED" -> "Numerada";
+            case "GENERAL" -> "General";
+            default -> type;
+        };
+    }
 }

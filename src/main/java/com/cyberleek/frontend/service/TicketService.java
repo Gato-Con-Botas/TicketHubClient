@@ -9,7 +9,6 @@ import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 public class TicketService {
     private final ApiClient api;
@@ -20,29 +19,6 @@ public class TicketService {
 
     public TicketService(ApiClient api) {
         this.api = api;
-    }
-
-    public static class ValidationResult {
-        public final String result;
-        public final String message;
-        public final String ticketId;
-        public final long eventId;
-        public final String zoneName;
-        public final String rowLabel;
-        public final Integer seatNumber;
-        public final Instant usedAt;
-
-        public ValidationResult(String result, String message, String ticketId, long eventId,
-                                String zoneName, String rowLabel, Integer seatNumber, Instant usedAt) {
-            this.result = result;
-            this.message = message;
-            this.ticketId = ticketId;
-            this.eventId = eventId;
-            this.zoneName = zoneName;
-            this.rowLabel = rowLabel;
-            this.seatNumber = seatNumber;
-            this.usedAt = usedAt;
-        }
     }
 
     public PageResult<Ticket> listMyTickets(String status, Long eventId, int page, int pageSize) throws Exception {
@@ -72,22 +48,6 @@ public class TicketService {
     public Image downloadTicketQr(String qrImageUrl) throws Exception {
         byte[] bytes = api.downloadBytes(qrImageUrl);
         return new Image(new ByteArrayInputStream(bytes));
-    }
-
-    public ValidationResult validateTicket(long eventId, String qrToken) throws Exception {
-        JsonNode root = api.call(api.request("POST", "/tickets/validate",
-                Map.of("eventId", eventId, "qrToken", qrToken)), 200);
-        JsonNode t = root.path("ticket");
-        return new ValidationResult(
-                root.path("result").asText(),
-                root.path("message").asText(),
-                t.path("id").asText(""),
-                t.path("eventId").asLong(eventId),
-                t.path("zoneName").asText(""),
-                t.hasNonNull("rowLabel") ? t.get("rowLabel").asText() : null,
-                t.hasNonNull("seatNumber") ? t.get("seatNumber").asInt() : null,
-                t.hasNonNull("usedAt") ? Instant.parse(t.get("usedAt").asText()) : null
-        );
     }
 
     public static Ticket parseTicket(JsonNode n) {

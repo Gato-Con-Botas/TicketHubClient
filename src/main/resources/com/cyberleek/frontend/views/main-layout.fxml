@@ -15,10 +15,10 @@
     <top>
         <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
             <Label text="TicketHub" styleClass="brand-title"/>
-            <Label fx:id="roleBadgeLabel" text="BUYER" styleClass="badge-published"/>
+            <Label fx:id="roleBadgeLabel" text="Comprador" styleClass="badge-published"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="userNameLabel" text="Usuario" styleClass="subtitle-label"/>
-            <Button text="Estado API" onAction="#onShowHealthDialog" styleClass="secondary-button"/>
+            <Button text="Estado del Sistema" onAction="#onShowHealthDialog" styleClass="secondary-button"/>
             <Button text="Cambiar Contraseña" onAction="#onChangePassword" styleClass="secondary-button"/>
             <Button text="Cerrar Sesión" onAction="#onLogout" styleClass="danger-button"/>
         </HBox>

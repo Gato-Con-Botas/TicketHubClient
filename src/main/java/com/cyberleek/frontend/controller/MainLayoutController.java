@@ -6,8 +6,10 @@ import com.cyberleek.frontend.model.SessionManager;
 import com.cyberleek.frontend.model.User;
 import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.util.AsyncTask;
+import com.cyberleek.frontend.util.Formatters;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -36,7 +38,7 @@ public class MainLayoutController {
             return;
         }
         userNameLabel.setText(user.getName() + " (" + user.getEmail() + ")");
-        roleBadgeLabel.setText(user.getRole());
+        roleBadgeLabel.setText(Formatters.roleLabel(user.getRole()));
 
         buildSidebar(user.getRole());
     }
@@ -49,22 +51,15 @@ public class MainLayoutController {
             case "ORGANIZER" -> {
                 Button btnEvents = addNavButton("Mis Eventos", () -> openView("organizer-events-view.fxml"));
                 addNavButton("Tablero de Ventas", () -> openView("organizer-sales-view.fxml"));
-                addNavButton("Catálogo Público", () -> openView("catalog-view.fxml"));
                 selectNavButton(btnEvents);
                 openView("organizer-events-view.fxml");
             }
             case "ADMIN" -> {
                 Button btnAdmin = addNavButton("Panel Administrativo", () -> openView("admin-view.fxml"));
-                addNavButton("Catálogo Público", () -> openView("catalog-view.fxml"));
                 selectNavButton(btnAdmin);
                 openView("admin-view.fxml");
             }
-            case "STAFF" -> {
-                Button btnStaff = addNavButton("Validar Boletos QR", () -> openView("staff-validator-view.fxml"));
-                addNavButton("Catálogo Público", () -> openView("catalog-view.fxml"));
-                selectNavButton(btnStaff);
-                openView("staff-validator-view.fxml");
-            }
+            case "STAFF" -> showStaffMobileOnlyNotice();
             default -> { // BUYER
                 Button btnCatalog = addNavButton("Cartelera de Eventos", () -> openView("catalog-view.fxml"));
                 addNavButton("Mis Boletos y Compras", () -> openView("my-tickets-view.fxml"));
@@ -72,6 +67,26 @@ public class MainLayoutController {
                 openView("catalog-view.fxml");
             }
         }
+    }
+
+    private void showStaffMobileOnlyNotice() {
+        cleanupCurrentView();
+        VBox box = new VBox(12);
+        box.setAlignment(Pos.CENTER);
+        box.setMaxWidth(520);
+        box.getStyleClass().add("dark-panel");
+
+        Label title = new Label("Acceso para Aplicación Móvil");
+        title.getStyleClass().add("title-label-light");
+
+        Label detail = new Label("Las funciones del Personal de Evento (validación de boletos con código QR) "
+                + "se realizan exclusivamente desde la aplicación móvil de TicketHub.\n\n"
+                + "Desde este equipo puedes actualizar tu contraseña o cerrar sesión.");
+        detail.setWrapText(true);
+        detail.getStyleClass().add("info-text-secondary");
+
+        box.getChildren().addAll(title, detail);
+        contentArea.getChildren().setAll(box);
     }
 
     private Button addNavButton(String title, Runnable action) {
@@ -146,13 +161,13 @@ public class MainLayoutController {
                         sb.append("• ").append(e.getKey()).append(": ").append(e.getValue()).append("\n");
                     }
                     Alert alert = new Alert(Alert.AlertType.INFORMATION, sb.toString());
-                    alert.setTitle("Estado de Servicios");
-                    alert.setHeaderText("API Gateway & Microservicios");
+                    alert.setTitle("Estado del Sistema");
+                    alert.setHeaderText("Servicios de TicketHub");
                     alert.initOwner(ViewNavigator.getPrimaryStage());
                     alert.showAndWait();
                 },
                 err -> {
-                    Alert alert = new Alert(Alert.AlertType.ERROR, "No se pudo consultar /api/v1/health.");
+                    Alert alert = new Alert(Alert.AlertType.ERROR, "No se pudo consultar el estado de los servicios.");
                     alert.setTitle("Sin conexión");
                     alert.initOwner(ViewNavigator.getPrimaryStage());
                     alert.showAndWait();
