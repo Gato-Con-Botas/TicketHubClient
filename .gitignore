@@ -32,5 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 
+### Local config ###
+stripe.properties
+
 ### Mac OS ###
 .DS_Store

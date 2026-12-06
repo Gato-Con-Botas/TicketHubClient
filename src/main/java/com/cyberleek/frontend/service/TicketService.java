@@ -45,8 +45,12 @@ public class TicketService {
         return parseTicket(root);
     }
 
+    public byte[] downloadTicketQrBytes(String qrImageUrl) throws Exception {
+        return api.downloadBytes(qrImageUrl);
+    }
+
     public Image downloadTicketQr(String qrImageUrl) throws Exception {
-        byte[] bytes = api.downloadBytes(qrImageUrl);
+        byte[] bytes = downloadTicketQrBytes(qrImageUrl);
         return new Image(new ByteArrayInputStream(bytes));
     }
 

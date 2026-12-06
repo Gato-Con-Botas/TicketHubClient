@@ -111,6 +111,10 @@ public class MainLayoutController {
         }
     }
 
+    public void cleanupActiveView() {
+        cleanupCurrentView();
+    }
+
     private void cleanupCurrentView() {
         if (currentContentController instanceof CheckoutController cc) {
             cc.stopTimer();

@@ -27,10 +27,17 @@ if (-not (Test-Path $EnvFile)) {
     Set-Content -Path $EnvFile -Value $envContent -Encoding UTF8
 }
 
-Write-Host "2. Levantando contenedores de TicketHub-API + stripe-mock..." -ForegroundColor Cyan
+$envText = Get-Content $EnvFile -Raw
+$useStripeMock = $envText -match 'STRIPE_API_BASE=.*stripe-mock'
+
+Write-Host "2. Levantando contenedores de TicketHub-API..." -ForegroundColor Cyan
 Push-Location $ApiDir
 try {
-    docker compose -f docker-compose.yml -f (Join-Path $ScriptDir "docker-compose.stripe-mock.yml") up -d --build
+    if ($useStripeMock) {
+        docker compose -f docker-compose.yml -f (Join-Path $ScriptDir "docker-compose.stripe-mock.yml") up -d --build
+    } else {
+        docker compose up -d --build --remove-orphans
+    }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Write-Host "3. Esperando a que el API Gateway responda en http://localhost:8080/api/v1/health..." -ForegroundColor Cyan

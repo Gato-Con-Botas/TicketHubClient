@@ -25,7 +25,7 @@
     </top>
 
     <center>
-        <TabPane tabClosingPolicy="UNAVAILABLE">
+        <TabPane fx:id="mainTabs" tabClosingPolicy="UNAVAILABLE">
             <Tab text="Mis Boletos Digitales">
                 <VBox spacing="14">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
@@ -33,6 +33,8 @@
                     <HBox spacing="12" alignment="CENTER_LEFT">
                         <Label text="Filtrar estado:" styleClass="field-label"/>
                         <ComboBox fx:id="ticketStatusCombo" prefWidth="170" onAction="#onFilterTickets"/>
+                        <Button fx:id="clearEventFilterBtn" text="Ver todos los eventos" onAction="#onClearEventFilter"
+                                styleClass="secondary-button" visible="false" managed="false"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button fx:id="ticketsPrevBtn" text="← Anterior" onAction="#onTicketsPrev" styleClass="secondary-button"/>
                         <Label fx:id="ticketsPageLabel" text="Página 1 de 1" styleClass="field-label"/>
@@ -54,6 +56,8 @@
                     <HBox spacing="12" alignment="CENTER_LEFT">
                         <Label fx:id="purchasesInfoLabel" text="" styleClass="info-text-secondary"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="viewPurchaseTicketsBtn" text="Ver Boletos del Evento"
+                                onAction="#onViewSelectedPurchaseTickets" styleClass="primary-button" disable="true"/>
                         <Button fx:id="purchasesPrevBtn" text="← Anterior" onAction="#onPurchasesPrev" styleClass="secondary-button"/>
                         <Label fx:id="purchasesPageLabel" text="Página 1 de 1" styleClass="field-label"/>
                         <Button fx:id="purchasesNextBtn" text="Siguiente →" onAction="#onPurchasesNext" styleClass="secondary-button"/>

@@ -31,7 +31,7 @@
             <VBox spacing="18">
                 <HBox spacing="18" styleClass="dark-panel">
                     <StackPane fx:id="posterContainer" prefWidth="200" prefHeight="130" styleClass="poster-placeholder">
-                        <ImageView fx:id="posterImageView" fitWidth="200" fitHeight="130" preserveRatio="false"/>
+                        <ImageView fx:id="posterImageView" fitWidth="200" fitHeight="130" preserveRatio="true"/>
                     </StackPane>
                     <VBox spacing="8" HBox.hgrow="ALWAYS">
                         <Label fx:id="venueLabel" text="" styleClass="subtitle-label"/>

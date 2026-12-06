@@ -157,11 +157,10 @@ public class ApiClient {
     public JsonNode call(HttpRequest.Builder b, int expectedStatus) throws Exception {
         HttpResponse<String> res = send(b);
         String raw = res.body();
-        JsonNode body = (raw == null || raw.isBlank()) ? mapper.createObjectNode() : mapper.readTree(raw);
         if (res.statusCode() != expectedStatus) {
-            throw new ApiException(res.statusCode(), body);
+            throw new ApiException(res.statusCode(), parseJsonSafely(raw));
         }
-        return body;
+        return (raw == null || raw.isBlank()) ? mapper.createObjectNode() : parseJsonSafely(raw);
     }
 
     public byte[] downloadBytes(String urlOrPath) throws Exception {
@@ -220,12 +219,17 @@ public class ApiClient {
         return codeOf(new String(raw, StandardCharsets.UTF_8));
     }
 
-    private JsonNode parseBytesSafely(byte[] raw) {
-        if (raw == null || raw.length == 0) return mapper.createObjectNode();
+    private JsonNode parseJsonSafely(String raw) {
+        if (raw == null || raw.isBlank()) return mapper.createObjectNode();
         try {
-            return mapper.readTree(new String(raw, StandardCharsets.UTF_8));
+            return mapper.readTree(raw);
         } catch (Exception e) {
             return mapper.createObjectNode();
         }
+    }
+
+    private JsonNode parseBytesSafely(byte[] raw) {
+        if (raw == null || raw.length == 0) return mapper.createObjectNode();
+        return parseJsonSafely(new String(raw, StandardCharsets.UTF_8));
     }
 }

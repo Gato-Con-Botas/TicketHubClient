@@ -2,22 +2,26 @@ package com.cyberleek.frontend.controller;
 
 import com.cyberleek.frontend.model.PageResult;
 import com.cyberleek.frontend.model.Purchase;
+import com.cyberleek.frontend.model.SessionManager;
 import com.cyberleek.frontend.model.Ticket;
 import com.cyberleek.frontend.service.ApiException;
 import com.cyberleek.frontend.service.PurchaseService;
 import com.cyberleek.frontend.service.TicketService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.TicketPdfExporter;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.image.ImageView;
@@ -27,10 +31,17 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
+import java.awt.Desktop;
+import java.io.File;
+import java.util.Optional;
+
 public class MyTicketsController {
+    @FXML private TabPane mainTabs;
     @FXML private ComboBox<String> ticketStatusCombo;
+    @FXML private Button clearEventFilterBtn;
     @FXML private Button ticketsPrevBtn;
     @FXML private Button ticketsNextBtn;
     @FXML private Label ticketsPageLabel;
@@ -38,6 +49,7 @@ public class MyTicketsController {
     @FXML private VBox ticketsListBox;
 
     @FXML private Label purchasesInfoLabel;
+    @FXML private Button viewPurchaseTicketsBtn;
     @FXML private Button purchasesPrevBtn;
     @FXML private Button purchasesNextBtn;
     @FXML private Label purchasesPageLabel;
@@ -55,6 +67,7 @@ public class MyTicketsController {
 
     private int ticketsPage = 1;
     private int ticketsTotalPages = 1;
+    private Long ticketsEventIdFilter;
     private int purchasesPage = 1;
     private int purchasesTotalPages = 1;
 
@@ -80,6 +93,12 @@ public class MyTicketsController {
         colReference.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPaymentReference()));
         colCreatedAt.setCellValueFactory(c -> new SimpleStringProperty(Formatters.formatInstant(c.getValue().getCreatedAt())));
 
+        purchasesTable.getSelectionModel().selectedItemProperty().addListener((obs, o, sel) -> {
+            if (viewPurchaseTicketsBtn != null) {
+                viewPurchaseTicketsBtn.setDisable(sel == null);
+            }
+        });
+
         onRefreshAll();
     }
 
@@ -93,6 +112,33 @@ public class MyTicketsController {
     public void onFilterTickets() {
         ticketsPage = 1;
         loadTickets();
+    }
+
+    @FXML
+    public void onClearEventFilter() {
+        ticketsEventIdFilter = null;
+        if (clearEventFilterBtn != null) {
+            clearEventFilterBtn.setVisible(false);
+            clearEventFilterBtn.setManaged(false);
+        }
+        ticketsPage = 1;
+        loadTickets();
+    }
+
+    @FXML
+    public void onViewSelectedPurchaseTickets() {
+        Purchase sel = purchasesTable.getSelectionModel().getSelectedItem();
+        if (sel == null) return;
+        ticketsEventIdFilter = sel.getEventId();
+        if (clearEventFilterBtn != null) {
+            clearEventFilterBtn.setVisible(true);
+            clearEventFilterBtn.setManaged(true);
+        }
+        ticketsPage = 1;
+        loadTickets();
+        if (mainTabs != null) {
+            mainTabs.getSelectionModel().select(0);
+        }
     }
 
     @FXML
@@ -133,7 +179,7 @@ public class MyTicketsController {
         ticketsInfoLabel.setText("Cargando boletos...");
 
         AsyncTask.run(
-                () -> ticketService.listMyTickets(statusFilter, null, ticketsPage, 10),
+                () -> ticketService.listMyTickets(statusFilter, ticketsEventIdFilter, ticketsPage, 10),
                 this::renderTickets,
                 err -> {
                     ticketsListBox.getChildren().clear();
@@ -156,7 +202,9 @@ public class MyTicketsController {
             emptyBox.setAlignment(Pos.CENTER);
             emptyBox.setPadding(new Insets(32));
             emptyBox.getStyleClass().add("dark-panel");
-            Label emptyMsg = new Label("Aún no tienes boletos");
+            Label emptyMsg = new Label(ticketsEventIdFilter != null
+                    ? "No se encontraron boletos para el evento #" + ticketsEventIdFilter
+                    : "Aún no tienes boletos");
             emptyMsg.getStyleClass().add("subtitle-label");
             Button goCatalogBtn = new Button("Ir a Cartelera");
             goCatalogBtn.getStyleClass().add("primary-button");
@@ -168,7 +216,8 @@ public class MyTicketsController {
             ticketsListBox.getChildren().add(emptyBox);
             return;
         }
-        ticketsInfoLabel.setText("Mostrando " + page.getItems().size() + " de " + page.getTotalItems() + " boletos.");
+        String prefix = ticketsEventIdFilter != null ? "(Evento #" + ticketsEventIdFilter + ") " : "";
+        ticketsInfoLabel.setText(prefix + "Mostrando " + page.getItems().size() + " de " + page.getTotalItems() + " boletos.");
 
         for (Ticket t : page.getItems()) {
             ticketsListBox.getChildren().add(createTicketCard(t));
@@ -241,6 +290,11 @@ public class MyTicketsController {
         detailBtn.setOnAction(ev -> openTicketDetailDialog(t));
         actions.getChildren().add(detailBtn);
 
+        Button pdfBtn = new Button("Descargar PDF");
+        pdfBtn.getStyleClass().add("secondary-button");
+        pdfBtn.setOnAction(ev -> exportTicketToPdfInteractive(t, pdfBtn));
+        actions.getChildren().add(pdfBtn);
+
         if (t.getSignedToken() != null && !t.getSignedToken().isBlank()) {
             Button copyTokenBtn = new Button("Copiar Token QR");
             copyTokenBtn.getStyleClass().add("secondary-button");
@@ -266,6 +320,69 @@ public class MyTicketsController {
         info.getChildren().add(actions);
         card.getChildren().addAll(qrBox, info);
         return card;
+    }
+
+    private void exportTicketToPdfInteractive(Ticket ticket, Button triggerBtn) {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Guardar Boleto en PDF");
+        String shortId = ticket.getId() != null && ticket.getId().length() >= 8
+                ? ticket.getId().substring(0, 8) : "boleto";
+        fc.setInitialFileName("boleto-" + shortId + ".pdf");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Documento PDF (*.pdf)", "*.pdf"));
+
+        File file = fc.showSaveDialog(ViewNavigator.getPrimaryStage());
+        if (file == null) return;
+
+        triggerBtn.setDisable(true);
+        String originalText = triggerBtn.getText();
+        triggerBtn.setText("Generando...");
+
+        AsyncTask.run(
+                () -> {
+                    Ticket fresh = ticket;
+                    try {
+                        fresh = ticketService.getTicket(ticket.getId());
+                    } catch (Exception ignored) {
+                    }
+                    byte[] qrBytes = null;
+                    if (fresh.getQrImageUrl() != null && !fresh.getQrImageUrl().isBlank()) {
+                        qrBytes = ticketService.downloadTicketQrBytes(fresh.getQrImageUrl());
+                    }
+                    TicketPdfExporter.exportToPdf(
+                            fresh, qrBytes, SessionManager.getInstance().getCurrentUser(), file.toPath());
+                    return file;
+                },
+                savedFile -> {
+                    triggerBtn.setDisable(false);
+                    triggerBtn.setText(originalText);
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION);
+                    ok.setTitle("PDF Guardado");
+                    ok.setHeaderText("Tu boleto PDF se descargó correctamente");
+                    ok.setContentText("Archivo: " + savedFile.getAbsolutePath());
+                    ok.initOwner(ViewNavigator.getPrimaryStage());
+                    ButtonType openBtn = new ButtonType("Abrir PDF");
+                    ButtonType closeBtn = ButtonType.OK;
+                    if (Desktop.isDesktopSupported()) {
+                        ok.getButtonTypes().setAll(openBtn, closeBtn);
+                    }
+                    Optional<ButtonType> choice = ok.showAndWait();
+                    if (choice.isPresent() && choice.get() == openBtn && Desktop.isDesktopSupported()) {
+                        try {
+                            Desktop.getDesktop().open(savedFile);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                },
+                err -> {
+                    triggerBtn.setDisable(false);
+                    triggerBtn.setText(originalText);
+                    Alert fail = new Alert(Alert.AlertType.ERROR,
+                            err instanceof ApiException a ? a.getMessage() : "No se pudo generar el PDF del boleto.");
+                    fail.setTitle("Error al exportar PDF");
+                    fail.initOwner(ViewNavigator.getPrimaryStage());
+                    fail.showAndWait();
+                }
+        );
     }
 
     private void openTicketDetailDialog(Ticket fallback) {
@@ -295,7 +412,11 @@ public class MyTicketsController {
         metaLbl.setWrapText(true);
         metaLbl.getStyleClass().add("info-text-secondary");
 
-        content.getChildren().addAll(titleLbl, subLbl, largeQr, metaLbl);
+        Button pdfBtn = new Button("Descargar PDF");
+        pdfBtn.getStyleClass().add("primary-button");
+        pdfBtn.setOnAction(ev -> exportTicketToPdfInteractive(fallback, pdfBtn));
+
+        content.getChildren().addAll(titleLbl, subLbl, largeQr, metaLbl, pdfBtn);
         dialog.getDialogPane().setContent(content);
 
         AsyncTask.run(
@@ -310,6 +431,7 @@ public class MyTicketsController {
                     Ticket fresh = (Ticket) res[0];
                     javafx.scene.image.Image qr = (javafx.scene.image.Image) res[1];
                     if (qr != null) largeQr.setImage(qr);
+                    pdfBtn.setOnAction(ev -> exportTicketToPdfInteractive(fresh, pdfBtn));
                     StringBuilder sb = new StringBuilder();
                     sb.append("Estado: ").append(Formatters.statusLabel(fresh.getStatus()))
                             .append("\nEvento: ").append(Formatters.formatInstant(fresh.getEventStartsAt()))

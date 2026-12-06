@@ -92,7 +92,8 @@ public class OrganizerSalesController {
         for (EventSales.ZoneSales zs : s.getByZone()) {
             series.getData().add(new XYChart.Data<>(zs.getName(), zs.getSold()));
         }
-        zoneBarChart.getData().setAll(series);
+        zoneBarChart.getData().clear();
+        zoneBarChart.getData().add(series);
         zoneSalesTable.getItems().setAll(s.getByZone());
 
         dayTable.getItems().setAll(s.getByDay());

@@ -296,7 +296,7 @@ public class OrganizerEventsController {
         }
         FileChooser fc = new FileChooser();
         fc.setTitle("Seleccionar Póster (JPG o PNG, máx. 5 MB)");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Imágenes JPG/PNG", "*.jpg", "*.jpeg", "*.png"));
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivos de imagen", "*.jpg", "*.jpeg", "*.png", "*.avif"));
         File file = fc.showOpenDialog(ViewNavigator.getPrimaryStage());
         if (file == null) return;
 
@@ -370,8 +370,8 @@ public class OrganizerEventsController {
             setFeedback("Selecciona un evento DRAFT.");
             return;
         }
-        if (!confirmAction("Eliminar Borrador",
-                "¿Eliminar el borrador '" + selected.getTitle() + "' y sus zonas configuradas?")) {
+        if (!confirmAction("Eliminar",
+                "¿Eliminar el evento '" + selected.getTitle() + "' y sus zonas configuradas?")) {
             return;
         }
         AsyncTask.run(
@@ -380,7 +380,7 @@ public class OrganizerEventsController {
                     return null;
                 },
                 v -> {
-                    setFeedback("Borrador eliminado.");
+                    setFeedback("Evento eliminado.");
                     onReloadEvents();
                 },
                 err -> showErrorAlert(err instanceof ApiException a ? a.getMessage() : "No se pudo eliminar el evento.")

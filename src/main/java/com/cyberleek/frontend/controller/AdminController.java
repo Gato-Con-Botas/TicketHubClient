@@ -113,6 +113,8 @@ public class AdminController {
         colUOrg.setCellValueFactory(c -> new SimpleStringProperty(
                 c.getValue().getOrganizationName() != null ? c.getValue().getOrganizationName() : ""));
 
+        toggleStatusBtn.setDisable(true);
+        deleteUserBtn.setDisable(true);
         usersTable.getSelectionModel().selectedItemProperty().addListener((obs, o, sel) -> {
             User me = SessionManager.getInstance().getCurrentUser();
             boolean isSelf = sel != null && me != null && sel.getId() == me.getId();
@@ -261,7 +263,7 @@ public class AdminController {
         if (!InputValidator.isWithinLength(name, 1, 120)
                 || !InputValidator.isValidEmail(email)
                 || !InputValidator.isWithinLength(org, 1, 160)) {
-            orgResultLabel.setText("Verifica los campos: nombre (máx. 120), correo válido (máx. 255) y organización (máx. 160).");
+            setOrgResult(true, "Verifica los campos: nombre (máx. 120), correo válido (máx. 255) y organización (máx. 160).");
             return;
         }
         AsyncTask.run(
@@ -270,13 +272,19 @@ public class AdminController {
                     orgNameField.clear();
                     orgEmailField.clear();
                     orgCompanyField.clear();
-                    orgResultLabel.setText(res.credentialsEmailSent
+                    setOrgResult(false, res.credentialsEmailSent
                             ? "Organizador creado (#" + res.user.getId() + "). Credenciales enviadas por correo."
                             : "Organizador creado (#" + res.user.getId() + "), pero el envío de correo falló.");
                     loadUsers();
                 },
-                err -> orgResultLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error creando organizador.")
+                err -> setOrgResult(true, err instanceof ApiException a ? a.getMessage() : "Error creando organizador.")
         );
+    }
+
+    private void setOrgResult(boolean isError, String message) {
+        orgResultLabel.getStyleClass().removeAll("error-label", "success-label");
+        orgResultLabel.getStyleClass().add(isError ? "error-label" : "success-label");
+        orgResultLabel.setText(message);
     }
 
     @FXML

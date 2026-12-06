@@ -2,9 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -42,23 +40,21 @@
             </VBox>
 
             <VBox prefWidth="440" spacing="16" styleClass="dark-panel">
-                <Label text="Método de Pago (Simulación Stripe)" styleClass="title-label-light"/>
-                <Label text="Selecciona un método de pago de prueba para completar tu compra de forma segura."
+                <Label text="Pago en Pasarela Web Stripe" styleClass="title-label-light"/>
+                <Label fx:id="webStatusLabel"
+                       text="Al reservar se abre el formulario seguro de Stripe en tu navegador para ingresar tu tarjeta."
                        wrapText="true" styleClass="info-text-secondary"/>
-
-                <VBox spacing="6">
-                    <Label text="Método de pago" styleClass="field-label"/>
-                    <ComboBox fx:id="paymentMethodCombo" maxWidth="Infinity" onAction="#onPaymentMethodChanged"/>
-                </VBox>
-
-                <VBox fx:id="customTokenBox" spacing="6" visible="false" managed="false">
-                    <Label text="Token de método de pago" styleClass="field-label"/>
-                    <TextField fx:id="customTokenField" promptText="pm_..."/>
-                </VBox>
 
                 <Label fx:id="statusMessageLabel" wrapText="true" styleClass="error-label"/>
 
-                <Button fx:id="payButton" text="Confirmar y Pagar" onAction="#onPay" maxWidth="Infinity" styleClass="primary-button"/>
+                <Button fx:id="openBrowserButton" text="Abrir Pasarela Stripe en Navegador"
+                        onAction="#onOpenStripeBrowser" maxWidth="Infinity" styleClass="primary-button"/>
+
+                <Button fx:id="copyUrlButton" text="Copiar Enlace de Pago"
+                        onAction="#onCopyCheckoutUrl" maxWidth="Infinity" styleClass="secondary-button"/>
+
+                <Button fx:id="configKeyButton" text="Configurar Clave Pública Stripe (pk_test_...)"
+                        onAction="#onConfigurePublishableKey" maxWidth="Infinity" styleClass="secondary-button"/>
             </VBox>
         </HBox>
     </center>

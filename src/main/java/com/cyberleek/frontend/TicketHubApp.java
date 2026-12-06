@@ -1,5 +1,6 @@
 package com.cyberleek.frontend;
 
+import com.cyberleek.frontend.controller.MainLayoutController;
 import com.cyberleek.frontend.model.User;
 import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.util.AsyncTask;
@@ -30,6 +31,14 @@ public class TicketHubApp extends Application {
             ViewNavigator.showChangePassword(true);
         } else {
             ViewNavigator.showMainLayout();
+        }
+    }
+
+    @Override
+    public void stop() {
+        MainLayoutController main = ViewNavigator.getMainLayoutController();
+        if (main != null) {
+            main.cleanupActiveView();
         }
     }
 
