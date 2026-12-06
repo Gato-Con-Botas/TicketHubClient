@@ -15,7 +15,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 
-import java.util.Map;
+import java.io.IOException;
 
 public class LoginController {
     @FXML private Label healthStatusLabel;
@@ -24,7 +24,6 @@ public class LoginController {
     @FXML private PasswordField loginPasswordField;
     @FXML private TextField loginPasswordVisibleField;
     @FXML private CheckBox showPasswordCheck;
-    @FXML private CheckBox rememberMeCheck;
     @FXML private Button loginButton;
 
     @FXML private TextField regNameField;
@@ -39,6 +38,7 @@ public class LoginController {
     @FXML
     public void initialize() {
         loginPasswordVisibleField.textProperty().bindBidirectional(loginPasswordField.textProperty());
+        authTabs.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> messageLabel.setText(""));
         onCheckHealth();
     }
 
@@ -98,18 +98,14 @@ public class LoginController {
         messageLabel.setText("");
 
         AsyncTask.run(
-                () -> authService.login(email, password, rememberMeCheck.isSelected()),
+                () -> authService.login(email, password, false),
                 user -> {
                     loginButton.setDisable(false);
                     TicketHubApp.routeAuthenticatedUser(user);
                 },
                 err -> {
                     loginButton.setDisable(false);
-                    if (err instanceof ApiException apiEx) {
-                        showError(apiEx.getMessage());
-                    } else {
-                        showError("No hay conexión con el servidor.");
-                    }
+                    showError(describeError(err, "Ocurrió un error inesperado al iniciar sesión."));
                 }
         );
     }
@@ -139,7 +135,11 @@ public class LoginController {
         AsyncTask.run(
                 () -> {
                     authService.registerBuyer(name, email, password);
-                    return authService.login(email, password, rememberMeCheck.isSelected());
+                    try {
+                        return authService.login(email, password, false);
+                    } catch (Exception loginErr) {
+                        throw new AutoLoginException(loginErr);
+                    }
                 },
                 user -> {
                     registerButton.setDisable(false);
@@ -152,13 +152,48 @@ public class LoginController {
                 },
                 err -> {
                     registerButton.setDisable(false);
-                    if (err instanceof ApiException apiEx) {
-                        showError(apiEx.getMessage());
+                    if (err instanceof AutoLoginException) {
+                        if (err.getCause() != null) {
+                            err.getCause().printStackTrace(System.err);
+                        }
+                        authTabs.getSelectionModel().select(0);
+                        loginEmailField.setText(email);
+                        showError("La cuenta se registró correctamente, pero no se pudo iniciar sesión automáticamente. Inicia sesión manualmente.");
                     } else {
-                        showError("No se pudo registrar la cuenta.");
+                        showError(describeError(err, "No se pudo registrar la cuenta."));
                     }
                 }
         );
+    }
+
+    private String describeError(Throwable err, String fallbackMessage) {
+        if (err instanceof ApiException apiEx) {
+            return apiEx.getMessage();
+        }
+        if (isNetworkError(err)) {
+            return "No hay conexión con el servidor.";
+        }
+        if (err != null) {
+            err.printStackTrace(System.err);
+        }
+        return fallbackMessage;
+    }
+
+    private boolean isNetworkError(Throwable err) {
+        Throwable current = err;
+        while (current != null) {
+            if (current instanceof IOException || current instanceof InterruptedException) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+
+    private static class AutoLoginException extends Exception {
+        AutoLoginException(Throwable cause) {
+            super(cause);
+        }
     }
 
     private void showError(String text) {
