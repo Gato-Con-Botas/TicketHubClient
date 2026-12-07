@@ -20,7 +20,7 @@ import java.util.UUID;
 import java.util.prefs.Preferences;
 
 public class ApiClient {
-    private static final String DEFAULT_BASE_URL = "http://localhost:8080/api/v1";
+    private static final String DEFAULT_BASE_URL = "http://172.178.124.159:8080/api/v1";
     private static final String PREF_REFRESH_TOKEN = "refresh_token";
     private static ApiClient instance;
 

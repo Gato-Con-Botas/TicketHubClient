@@ -12,7 +12,7 @@ public final class Formatters {
     private static final Locale MX_LOCALE = Locale.forLanguageTag("es-MX");
     private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter
             .ofPattern("dd/MM/yyyy HH:mm")
-            .withZone(ZoneId.systemDefault());
+            .withZone(ZoneId.of("America/Mexico_City"));
     private static final DateTimeFormatter SHORT_DATE_FMT = DateTimeFormatter
             .ofPattern("dd/MM/yyyy");
 

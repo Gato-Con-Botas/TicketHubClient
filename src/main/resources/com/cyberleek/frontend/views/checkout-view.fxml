@@ -40,21 +40,24 @@
             </VBox>
 
             <VBox prefWidth="440" spacing="16" styleClass="dark-panel">
-                <Label text="Pago en Pasarela Web Stripe" styleClass="title-label-light"/>
+                <Label text="Pago en Stripe Checkout (Sitio Oficial)" styleClass="title-label-light"/>
                 <Label fx:id="webStatusLabel"
-                       text="Al reservar se abre el formulario seguro de Stripe en tu navegador para ingresar tu tarjeta."
+                       text="Al reservar se abre la página oficial de Stripe (checkout.stripe.com) en tu navegador para completar tu pago."
                        wrapText="true" styleClass="info-text-secondary"/>
 
                 <Label fx:id="statusMessageLabel" wrapText="true" styleClass="error-label"/>
 
-                <Button fx:id="openBrowserButton" text="Abrir Pasarela Stripe en Navegador"
+                <Button fx:id="openBrowserButton" text="Abrir Página Oficial de Stripe"
                         onAction="#onOpenStripeBrowser" maxWidth="Infinity" styleClass="primary-button"/>
 
-                <Button fx:id="copyUrlButton" text="Copiar Enlace de Pago"
+                <Button fx:id="verifyPaymentButton" text="Verificar Pago Ahora"
+                        onAction="#onVerifyPaymentNow" maxWidth="Infinity" styleClass="secondary-button"/>
+
+                <Button fx:id="copyUrlButton" text="Copiar Enlace de Stripe"
                         onAction="#onCopyCheckoutUrl" maxWidth="Infinity" styleClass="secondary-button"/>
 
-                <Button fx:id="configKeyButton" text="Configurar Clave Pública Stripe (pk_test_...)"
-                        onAction="#onConfigurePublishableKey" maxWidth="Infinity" styleClass="secondary-button"/>
+                <Button fx:id="configKeyButton" text="Configurar Clave Secreta Stripe (sk_test_...)"
+                        onAction="#onConfigureStripeKey" maxWidth="Infinity" styleClass="secondary-button"/>
             </VBox>
         </HBox>
     </center>
