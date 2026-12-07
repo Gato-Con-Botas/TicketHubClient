@@ -32,6 +32,24 @@
 
                 <VBox fx:id="itemsBox" spacing="8" style="-fx-border-color: #2a2b4a; -fx-border-width: 1 0 1 0; -fx-padding: 12 0;"/>
 
+                <VBox spacing="6">
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Subtotal:" styleClass="info-text-secondary"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="subtotalLabel" text="\$0.00 MXN" styleClass="field-label"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="Cargo por servicio:" styleClass="info-text-secondary"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="serviceFeeLabel" text="\$0.00 MXN" styleClass="field-label"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT">
+                        <Label text="IVA:" styleClass="info-text-secondary"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="taxLabel" text="\$0.00 MXN" styleClass="field-label"/>
+                    </HBox>
+                </VBox>
+
                 <HBox alignment="CENTER_LEFT">
                     <Label text="Total a pagar:" styleClass="subtitle-label"/>
                     <Region HBox.hgrow="ALWAYS"/>
@@ -55,9 +73,6 @@
 
                 <Button fx:id="copyUrlButton" text="Copiar Enlace de Stripe"
                         onAction="#onCopyCheckoutUrl" maxWidth="Infinity" styleClass="secondary-button"/>
-
-                <Button fx:id="configKeyButton" text="Configurar Clave Secreta Stripe (sk_test_...)"
-                        onAction="#onConfigureStripeKey" maxWidth="Infinity" styleClass="secondary-button"/>
             </VBox>
         </HBox>
     </center>

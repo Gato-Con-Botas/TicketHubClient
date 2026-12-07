@@ -37,7 +37,14 @@ class BackendIntegrationTest {
 
     @Test
     void fullBuyerFlowAgainstLiveGatewayWhenAvailable() throws Exception {
-        ApiClient api = new ApiClient("http://localhost:8080/api/v1");
+        String apiUrl = System.getProperty("tickethub.api.url");
+        if (apiUrl == null || apiUrl.isBlank()) {
+            apiUrl = System.getenv("TICKETHUB_API_URL");
+        }
+        if (apiUrl == null || apiUrl.isBlank()) {
+            apiUrl = "http://localhost:8080/api/v1";
+        }
+        ApiClient api = new ApiClient(apiUrl);
         AuthService auth = new AuthService(api);
 
         boolean backendUp = false;

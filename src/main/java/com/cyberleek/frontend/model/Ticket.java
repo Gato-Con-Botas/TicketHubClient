@@ -6,6 +6,7 @@ public class Ticket {
     private String id;
     private long purchaseId;
     private String status;
+    private String accessGate;
     private Instant usedAt;
     private String qrImageUrl;
     private String signedToken;
@@ -31,6 +32,9 @@ public class Ticket {
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    public String getAccessGate() { return accessGate; }
+    public void setAccessGate(String accessGate) { this.accessGate = accessGate; }
 
     public Instant getUsedAt() { return usedAt; }
     public void setUsedAt(Instant usedAt) { this.usedAt = usedAt; }

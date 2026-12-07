@@ -1,6 +1,7 @@
 package com.cyberleek.frontend;
 
 import com.cyberleek.frontend.model.AdminSummary;
+import com.cyberleek.frontend.model.CheckoutSessionResponse;
 import com.cyberleek.frontend.model.EventSales;
 import com.cyberleek.frontend.model.Purchase;
 import com.cyberleek.frontend.model.Reservation;
@@ -206,5 +207,61 @@ class ApiExceptionAndModelsTest {
         // 37 'ñ' characters = 74 UTF-8 bytes (> 72 bytes limit for bcrypt)
         assertFalse(AuthService.isPasswordWithinByteLimit("ñ".repeat(37)));
         assertTrue(AuthService.isPasswordWithinByteLimit("ñ".repeat(36)));
+    }
+
+    @Test
+    void parsesBackendCheckoutSessionAndFinancialBreakdown() throws Exception {
+        String json = """
+                {
+                  "purchaseId": 9001,
+                  "reservationId": 45,
+                  "checkoutSessionId": "cs_test_server_123",
+                  "checkoutUrl": "https://checkout.stripe.com/c/pay/cs_test_server_123",
+                  "expiresAt": "2026-12-07T08:30:00Z",
+                  "subtotal": "1000.00",
+                  "serviceFee": "100.00",
+                  "taxAmount": "176.00",
+                  "total": "1276.00",
+                  "currency": "MXN"
+                }
+                """;
+        CheckoutSessionResponse res = PurchaseService.parseCheckoutSession(client.getMapper().readTree(json));
+        assertEquals(9001L, res.getPurchaseId());
+        assertEquals("cs_test_server_123", res.getCheckoutSessionId());
+        assertEquals("https://checkout.stripe.com/c/pay/cs_test_server_123", res.getCheckoutUrl());
+        assertEquals(new BigDecimal("1000.00"), res.getSubtotal());
+        assertEquals(new BigDecimal("100.00"), res.getServiceFee());
+        assertEquals(new BigDecimal("176.00"), res.getTaxAmount());
+        assertEquals(new BigDecimal("1276.00"), res.getTotal());
+    }
+
+    @Test
+    void parsesTicketAccessGate() throws Exception {
+        String json = """
+                {
+                  "id": "3f1c9a6e-6b2d-4c8e-9a51-2f0d7c1e4b10",
+                  "purchaseId": 8001,
+                  "status": "VALID",
+                  "accessGate": "Puerta Norte B",
+                  "qrImageUrl": "http://localhost:8080/api/v1/tickets/3f1c9a6e-6b2d-4c8e-9a51-2f0d7c1e4b10/qr",
+                  "signedToken": "header.payload.sig",
+                  "event": {
+                    "id": 12,
+                    "title": "Noche de Rock Nacional",
+                    "startsAt": "2026-12-05T02:00:00Z",
+                    "venueName": "Auditorio Telmex",
+                    "city": "Zapopan",
+                    "status": "PUBLISHED"
+                  },
+                  "zone": {
+                    "id": 32,
+                    "name": "VIP",
+                    "type": "NUMBERED"
+                  },
+                  "issuedAt": "2026-10-26T15:45:12Z"
+                }
+                """;
+        Ticket t = TicketService.parseTicket(client.getMapper().readTree(json));
+        assertEquals("Puerta Norte B", t.getAccessGate());
     }
 }

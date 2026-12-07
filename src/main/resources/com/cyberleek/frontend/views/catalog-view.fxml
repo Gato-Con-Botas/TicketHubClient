@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
@@ -29,6 +30,7 @@
             <HBox alignment="CENTER_LEFT" spacing="12">
                 <Label text="Cartelera de Eventos" styleClass="title-label-light"/>
                 <Region HBox.hgrow="ALWAYS"/>
+                <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" visible="false" managed="false"/>
                 <Label fx:id="statusLabel" text="" styleClass="info-text-secondary"/>
             </HBox>
 

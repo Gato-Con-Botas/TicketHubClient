@@ -9,10 +9,16 @@ import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -118,6 +124,8 @@ public class MainLayoutController {
     private void cleanupCurrentView() {
         if (currentContentController instanceof CheckoutController cc) {
             cc.stopTimer();
+        } else if (currentContentController instanceof CatalogController cat) {
+            cat.stopTimer();
         }
     }
 
@@ -160,15 +168,36 @@ public class MainLayoutController {
         AsyncTask.run(
                 authService::getHealth,
                 health -> {
-                    StringBuilder sb = new StringBuilder("Estado general: " + health.overallStatus + "\n\n");
+                    Dialog<Void> dialog = new Dialog<>();
+                    dialog.setTitle("Estado del Sistema");
+                    dialog.setHeaderText("Servicios de TicketHub — " + health.overallStatus);
+                    dialog.initOwner(ViewNavigator.getPrimaryStage());
+                    dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+                    VBox box = new VBox(10);
+                    box.setPadding(new Insets(16));
+                    box.setPrefWidth(360);
+
                     for (Map.Entry<String, String> e : health.services.entrySet()) {
-                        sb.append("• ").append(e.getKey()).append(": ").append(e.getValue()).append("\n");
+                        boolean isUp = "UP".equalsIgnoreCase(e.getValue());
+                        HBox row = new HBox(10);
+                        row.setAlignment(Pos.CENTER_LEFT);
+                        row.setStyle("-fx-background-color: #131426; -fx-background-radius: 6; -fx-padding: 8 12;");
+
+                        Label svcName = new Label(e.getKey());
+                        svcName.setStyle("-fx-text-fill: white; -fx-font-weight: bold;");
+                        Region sp = new Region();
+                        HBox.setHgrow(sp, Priority.ALWAYS);
+
+                        Label statusBadge = new Label((isUp ? "● " : "● ") + e.getValue());
+                        statusBadge.getStyleClass().add(isUp ? "badge-valid" : "badge-cancelled");
+
+                        row.getChildren().addAll(svcName, sp, statusBadge);
+                        box.getChildren().add(row);
                     }
-                    Alert alert = new Alert(Alert.AlertType.INFORMATION, sb.toString());
-                    alert.setTitle("Estado del Sistema");
-                    alert.setHeaderText("Servicios de TicketHub");
-                    alert.initOwner(ViewNavigator.getPrimaryStage());
-                    alert.showAndWait();
+
+                    dialog.getDialogPane().setContent(box);
+                    dialog.showAndWait();
                 },
                 err -> {
                     Alert alert = new Alert(Alert.AlertType.ERROR, "No se pudo consultar el estado de los servicios.");

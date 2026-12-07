@@ -59,6 +59,7 @@ public class TicketService {
         t.setId(n.get("id").asText());
         t.setPurchaseId(n.get("purchaseId").asLong());
         t.setStatus(n.get("status").asText());
+        if (n.hasNonNull("accessGate")) t.setAccessGate(n.get("accessGate").asText());
         if (n.hasNonNull("usedAt")) t.setUsedAt(Instant.parse(n.get("usedAt").asText()));
         t.setQrImageUrl(n.path("qrImageUrl").asText(""));
         t.setSignedToken(n.path("signedToken").asText(""));

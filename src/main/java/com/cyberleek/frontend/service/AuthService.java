@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -65,8 +66,23 @@ public class AuthService {
     }
 
     public User registerBuyer(String name, String email, String password) throws Exception {
-        JsonNode root = api.call(api.request("POST", "/auth/register",
-                Map.of("name", name, "email", email, "password", password)), 201);
+        return registerBuyer(name, email, password, null, null, false);
+    }
+
+    public User registerBuyer(String name, String email, String password,
+                              String phone, LocalDate birthDate, boolean acceptedTerms) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("email", email);
+        body.put("password", password);
+        putIfNotBlank(body, "phone", phone);
+        if (birthDate != null) {
+            body.put("birthDate", birthDate.toString());
+        }
+        if (acceptedTerms) {
+            body.put("acceptedTerms", true);
+        }
+        JsonNode root = api.call(api.request("POST", "/auth/register", body), 201);
         return api.getMapper().treeToValue(root, User.class);
     }
 
@@ -147,8 +163,25 @@ public class AuthService {
     }
 
     public CreatedWithEmailResult adminRegisterOrganizer(String name, String email, String organizationName) throws Exception {
-        JsonNode root = api.call(api.request("POST", "/admin/organizers",
-                Map.of("name", name, "email", email, "organizationName", organizationName)), 201);
+        return adminRegisterOrganizer(name, email, organizationName, null, null, null, null, null, null, null);
+    }
+
+    public CreatedWithEmailResult adminRegisterOrganizer(String name, String email, String organizationName,
+                                                         String phone, String taxId, String businessName,
+                                                         String businessAddress, String businessCity,
+                                                         String websiteUrl, String organizerDescription) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("email", email);
+        body.put("organizationName", organizationName);
+        putIfNotBlank(body, "phone", phone);
+        putIfNotBlank(body, "taxId", taxId);
+        putIfNotBlank(body, "businessName", businessName);
+        putIfNotBlank(body, "businessAddress", businessAddress);
+        putIfNotBlank(body, "businessCity", businessCity);
+        putIfNotBlank(body, "websiteUrl", websiteUrl);
+        putIfNotBlank(body, "organizerDescription", organizerDescription);
+        JsonNode root = api.call(api.request("POST", "/admin/organizers", body), 201);
         User user = api.getMapper().treeToValue(root.get("user"), User.class);
         boolean sent = root.path("credentialsEmailSent").asBoolean(false);
         return new CreatedWithEmailResult(user, sent);
@@ -162,11 +195,25 @@ public class AuthService {
     }
 
     public CreatedWithEmailResult registerMyStaff(String name, String email) throws Exception {
-        JsonNode root = api.call(api.request("POST", "/organizer/staff",
-                Map.of("name", name, "email", email)), 201);
+        return registerMyStaff(name, email, null, null);
+    }
+
+    public CreatedWithEmailResult registerMyStaff(String name, String email, String phone, String jobTitle) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("email", email);
+        putIfNotBlank(body, "phone", phone);
+        putIfNotBlank(body, "jobTitle", jobTitle);
+        JsonNode root = api.call(api.request("POST", "/organizer/staff", body), 201);
         User user = api.getMapper().treeToValue(root.get("user"), User.class);
         boolean sent = root.path("credentialsEmailSent").asBoolean(false);
         return new CreatedWithEmailResult(user, sent);
+    }
+
+    private static void putIfNotBlank(Map<String, Object> map, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            map.put(key, value.trim());
+        }
     }
 
     private PageResult<User> parseUserPage(JsonNode root) throws Exception {

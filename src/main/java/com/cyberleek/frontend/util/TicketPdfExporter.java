@@ -140,8 +140,11 @@ public final class TicketPdfExporter {
                 cs.addRect(leftX, zoneBoxY, leftMaxW, zoneBoxH);
                 cs.stroke();
 
-                drawText(cs, fontBold, 12, TEXT_DARK, leftX + 12, zoneBoxY + 33,
-                        "Zona: " + (ticket.getZoneName() != null ? ticket.getZoneName() : "-"));
+                String zoneLine = "Zona: " + (ticket.getZoneName() != null ? ticket.getZoneName() : "-");
+                if (ticket.getAccessGate() != null && !ticket.getAccessGate().isBlank()) {
+                    zoneLine += "  |  Puerta: " + ticket.getAccessGate();
+                }
+                drawText(cs, fontBold, 12, TEXT_DARK, leftX + 12, zoneBoxY + 33, zoneLine);
                 drawText(cs, fontBold, 13, CYAN_ACCENT, leftX + 12, zoneBoxY + 13,
                         ticket.getSeatDisplay());
 

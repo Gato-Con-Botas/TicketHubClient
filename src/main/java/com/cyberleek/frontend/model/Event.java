@@ -9,6 +9,11 @@ public class Event {
     private String description;
     private String category;
     private Instant startsAt;
+    private Instant doorsOpenAt;
+    private Instant endsAt;
+    private String ageRestriction;
+    private String lineup;
+    private String accessPolicy;
     private String status;
     private String posterUrl;
     private Venue venue;
@@ -32,6 +37,21 @@ public class Event {
 
     public Instant getStartsAt() { return startsAt; }
     public void setStartsAt(Instant startsAt) { this.startsAt = startsAt; }
+
+    public Instant getDoorsOpenAt() { return doorsOpenAt; }
+    public void setDoorsOpenAt(Instant doorsOpenAt) { this.doorsOpenAt = doorsOpenAt; }
+
+    public Instant getEndsAt() { return endsAt; }
+    public void setEndsAt(Instant endsAt) { this.endsAt = endsAt; }
+
+    public String getAgeRestriction() { return ageRestriction; }
+    public void setAgeRestriction(String ageRestriction) { this.ageRestriction = ageRestriction; }
+
+    public String getLineup() { return lineup; }
+    public void setLineup(String lineup) { this.lineup = lineup; }
+
+    public String getAccessPolicy() { return accessPolicy; }
+    public void setAccessPolicy(String accessPolicy) { this.accessPolicy = accessPolicy; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

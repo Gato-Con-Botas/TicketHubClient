@@ -1,6 +1,7 @@
 package com.cyberleek.frontend.model;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 public class User {
     private long id;
@@ -10,6 +11,16 @@ public class User {
     private String status;
     private String organizationName;
     private Long employerId;
+    private String phone;
+    private LocalDate birthDate;
+    private Instant acceptedTermsAt;
+    private String taxId;
+    private String businessName;
+    private String businessAddress;
+    private String businessCity;
+    private String websiteUrl;
+    private String organizerDescription;
+    private String jobTitle;
     private boolean mustChangePassword;
     private Instant createdAt;
     private Instant updatedAt;
@@ -35,6 +46,36 @@ public class User {
 
     public Long getEmployerId() { return employerId; }
     public void setEmployerId(Long employerId) { this.employerId = employerId; }
+
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
+
+    public LocalDate getBirthDate() { return birthDate; }
+    public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
+
+    public Instant getAcceptedTermsAt() { return acceptedTermsAt; }
+    public void setAcceptedTermsAt(Instant acceptedTermsAt) { this.acceptedTermsAt = acceptedTermsAt; }
+
+    public String getTaxId() { return taxId; }
+    public void setTaxId(String taxId) { this.taxId = taxId; }
+
+    public String getBusinessName() { return businessName; }
+    public void setBusinessName(String businessName) { this.businessName = businessName; }
+
+    public String getBusinessAddress() { return businessAddress; }
+    public void setBusinessAddress(String businessAddress) { this.businessAddress = businessAddress; }
+
+    public String getBusinessCity() { return businessCity; }
+    public void setBusinessCity(String businessCity) { this.businessCity = businessCity; }
+
+    public String getWebsiteUrl() { return websiteUrl; }
+    public void setWebsiteUrl(String websiteUrl) { this.websiteUrl = websiteUrl; }
+
+    public String getOrganizerDescription() { return organizerDescription; }
+    public void setOrganizerDescription(String organizerDescription) { this.organizerDescription = organizerDescription; }
+
+    public String getJobTitle() { return jobTitle; }
+    public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
 
     public boolean isMustChangePassword() { return mustChangePassword; }
     public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }

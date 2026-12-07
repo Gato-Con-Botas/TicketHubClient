@@ -8,6 +8,9 @@ public class Purchase {
     private long reservationId;
     private long userId;
     private long eventId;
+    private BigDecimal subtotal;
+    private BigDecimal serviceFee;
+    private BigDecimal taxAmount;
     private BigDecimal total;
     private String currency;
     private String paymentProvider;
@@ -27,6 +30,15 @@ public class Purchase {
 
     public long getEventId() { return eventId; }
     public void setEventId(long eventId) { this.eventId = eventId; }
+
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+
+    public BigDecimal getServiceFee() { return serviceFee; }
+    public void setServiceFee(BigDecimal serviceFee) { this.serviceFee = serviceFee; }
+
+    public BigDecimal getTaxAmount() { return taxAmount; }
+    public void setTaxAmount(BigDecimal taxAmount) { this.taxAmount = taxAmount; }
 
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }

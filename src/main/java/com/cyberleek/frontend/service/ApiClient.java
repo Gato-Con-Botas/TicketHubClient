@@ -24,7 +24,7 @@ public class ApiClient {
     private static final String PREF_REFRESH_TOKEN = "refresh_token";
     private static ApiClient instance;
 
-    private final String baseUrl;
+    private volatile String baseUrl;
     private final HttpClient http;
     private final ObjectMapper mapper;
     private volatile String accessToken;
@@ -68,6 +68,18 @@ public class ApiClient {
     }
 
     public String getBaseUrl() { return baseUrl; }
+
+    public void setBaseUrl(String newBaseUrl) {
+        if (newBaseUrl == null || newBaseUrl.isBlank()) {
+            throw new IllegalArgumentException("La URL del servidor no puede estar vacía.");
+        }
+        String trimmed = newBaseUrl.trim();
+        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+            throw new IllegalArgumentException("La URL debe comenzar con http:// o https://");
+        }
+        this.baseUrl = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+    }
+
     public ObjectMapper getMapper() { return mapper; }
 
     public void setOnSessionExpired(Runnable callback) {

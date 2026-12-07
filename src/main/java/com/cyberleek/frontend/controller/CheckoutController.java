@@ -1,5 +1,6 @@
 package com.cyberleek.frontend.controller;
 
+import com.cyberleek.frontend.model.CheckoutSessionResponse;
 import com.cyberleek.frontend.model.Event;
 import com.cyberleek.frontend.model.PurchaseResult;
 import com.cyberleek.frontend.model.Reservation;
@@ -9,11 +10,9 @@ import com.cyberleek.frontend.model.Ticket;
 import com.cyberleek.frontend.service.ApiException;
 import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.service.PurchaseService;
-import com.cyberleek.frontend.service.StripeCheckoutService;
 import com.cyberleek.frontend.service.TicketService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
-import com.cyberleek.frontend.util.StripeConfig;
 import com.cyberleek.frontend.util.TicketPdfExporter;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.animation.Animation;
@@ -25,7 +24,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
@@ -51,25 +49,26 @@ public class CheckoutController {
     @FXML private Label eventInfoLabel;
     @FXML private Label reservationIdLabel;
     @FXML private VBox itemsBox;
+    @FXML private Label subtotalLabel;
+    @FXML private Label serviceFeeLabel;
+    @FXML private Label taxLabel;
     @FXML private Label totalLabel;
     @FXML private Label webStatusLabel;
     @FXML private Label statusMessageLabel;
     @FXML private Button openBrowserButton;
     @FXML private Button verifyPaymentButton;
     @FXML private Button copyUrlButton;
-    @FXML private Button configKeyButton;
 
     private final InventoryService inventoryService = new InventoryService();
     private final PurchaseService purchaseService = new PurchaseService();
     private final TicketService ticketService = new TicketService();
-    private final StripeCheckoutService stripeCheckoutService = new StripeCheckoutService();
 
     private Reservation reservation;
     private Event event;
     private Timeline timer;
     private Timeline pollTimeline;
     private int secondsLeft;
-    private StripeCheckoutService.CheckoutSession activeSession;
+    private CheckoutSessionResponse activeSession;
     private final AtomicBoolean pollInFlight = new AtomicBoolean(false);
     private final AtomicBoolean paymentFinalized = new AtomicBoolean(false);
 
@@ -98,6 +97,9 @@ public class CheckoutController {
             itemsBox.getChildren().add(row);
         }
 
+        subtotalLabel.setText(Formatters.formatMoney(reservation.getTotal()));
+        serviceFeeLabel.setText("Calculando...");
+        taxLabel.setText("Calculando...");
         totalLabel.setText(Formatters.formatMoney(reservation.getTotal()));
         activeSession = null;
         paymentFinalized.set(false);
@@ -105,45 +107,54 @@ public class CheckoutController {
         startCountdown(reservation.getSecondsRemaining());
 
         if (secondsLeft > 0) {
-            startStripeHostedCheckout(true);
+            startBackendCheckoutSession();
         }
     }
 
-    private void startStripeHostedCheckout(boolean promptIfMissing) {
+    private void startBackendCheckoutSession() {
         stopPolling();
-        String sk = StripeConfig.getSecretKey();
-        if (sk == null) {
-            setSessionButtonsDisabled(true);
-            webStatusLabel.setText("Falta configurar tu clave secreta de prueba de Stripe (sk_test_...) para generar la sesión oficial de pago.");
-            if (promptIfMissing) {
-                Platform.runLater(this::promptAndSaveSecretKey);
-            }
-            return;
-        }
-
         setSessionButtonsDisabled(true);
-        webStatusLabel.setText("Generando sesión oficial de pago en Stripe Checkout...");
+        webStatusLabel.setText("Generando sesión oficial de pago en Stripe Checkout desde el servidor...");
         statusMessageLabel.setText("");
 
         AsyncTask.run(
-                () -> stripeCheckoutService.createSession(sk, reservation, event, SessionManager.getInstance().getCurrentUser()),
+                () -> purchaseService.createCheckoutSession(reservation.getId()),
                 session -> {
                     activeSession = session;
+                    updateFinancialBreakdown(session);
                     setSessionButtonsDisabled(false);
                     webStatusLabel.setText("Se abrió la página oficial de Stripe (checkout.stripe.com) en tu navegador. "
-                            + "Completa ahí el formulario de tarjeta; la confirmación se detectará automáticamente.");
+                            + "Completa ahí el formulario de tarjeta; el servidor confirmará tu pago automáticamente.");
                     statusMessageLabel.setText("");
-                    openBrowser(session.getUrl());
+                    openBrowser(session.getCheckoutUrl());
                     startPolling();
                 },
                 err -> {
+                    if (err instanceof ApiException apiEx && handleTerminalReservationError(apiEx)) {
+                        return;
+                    }
                     openBrowserButton.setDisable(false);
                     verifyPaymentButton.setDisable(true);
                     copyUrlButton.setDisable(true);
-                    webStatusLabel.setText("No se pudo conectar con Stripe para iniciar la sesión oficial de pago.");
-                    statusMessageLabel.setText("Error de Stripe: " + err.getMessage());
+                    webStatusLabel.setText("No se pudo iniciar la sesión de pago en Stripe desde el servidor.");
+                    statusMessageLabel.setText(err instanceof ApiException a ? a.getMessage() : err.getMessage());
                 }
         );
+    }
+
+    private void updateFinancialBreakdown(CheckoutSessionResponse session) {
+        if (session.getSubtotal() != null) {
+            subtotalLabel.setText(Formatters.formatMoney(session.getSubtotal()));
+        }
+        if (session.getServiceFee() != null) {
+            serviceFeeLabel.setText(Formatters.formatMoney(session.getServiceFee()));
+        }
+        if (session.getTaxAmount() != null) {
+            taxLabel.setText(Formatters.formatMoney(session.getTaxAmount()));
+        }
+        if (session.getTotal() != null) {
+            totalLabel.setText(Formatters.formatMoney(session.getTotal()));
+        }
     }
 
     private void setSessionButtonsDisabled(boolean disabled) {
@@ -154,7 +165,7 @@ public class CheckoutController {
 
     private void startPolling() {
         stopPolling();
-        pollTimeline = new Timeline(new KeyFrame(Duration.seconds(2.5), ev -> pollStripeSession(false)));
+        pollTimeline = new Timeline(new KeyFrame(Duration.seconds(2.5), ev -> pollCheckoutSession(false)));
         pollTimeline.setCycleCount(Animation.INDEFINITE);
         pollTimeline.play();
     }
@@ -166,131 +177,90 @@ public class CheckoutController {
         }
     }
 
-    private void pollStripeSession(boolean userInitiated) {
+    private void pollCheckoutSession(boolean userInitiated) {
         if (activeSession == null || paymentFinalized.get()) {
-            return;
-        }
-        String sk = StripeConfig.getSecretKey();
-        if (sk == null) {
             return;
         }
         if (!pollInFlight.compareAndSet(false, true)) {
             return;
         }
 
-        String sessionId = activeSession.getId();
+        String sessionId = activeSession.getCheckoutSessionId();
         AsyncTask.run(
-                () -> stripeCheckoutService.getSession(sk, sessionId),
-                session -> {
+                () -> purchaseService.verifyCheckoutSession(sessionId),
+                verifyRes -> {
                     pollInFlight.set(false);
-                    activeSession = session;
-                    if (session.isPaid()) {
+                    if (!verifyRes.isPending() && verifyRes.getPurchaseResult() != null) {
                         if (paymentFinalized.compareAndSet(false, true)) {
                             stopPolling();
-                            statusMessageLabel.setText("Pago confirmado en Stripe. Emitiendo tus boletos en TicketHub...");
-                            finalizePurchaseInBackend();
+                            onPaymentSucceeded(verifyRes.getPurchaseResult());
                         }
-                    } else if (session.isExpired()) {
-                        stopPolling();
-                        activeSession = null;
-                        verifyPaymentButton.setDisable(true);
-                        copyUrlButton.setDisable(true);
-                        statusMessageLabel.setText("La sesión de Stripe expiró. Pulsa 'Abrir Página Oficial de Stripe' para generar una nueva.");
                     } else if (userInitiated) {
                         statusMessageLabel.setText("Pago aún pendiente en Stripe. Completa el formulario en tu navegador y vuelve aquí.");
                     }
                 },
                 err -> {
                     pollInFlight.set(false);
+                    if (err instanceof ApiException apiEx && handleTerminalReservationError(apiEx)) {
+                        return;
+                    }
                     if (userInitiated) {
-                        statusMessageLabel.setText("No se pudo consultar Stripe en este momento: " + err.getMessage());
+                        statusMessageLabel.setText(err instanceof ApiException a
+                                ? a.getMessage()
+                                : "No se pudo verificar el pago en este momento: " + err.getMessage());
                     }
                 }
         );
     }
 
-    private void finalizePurchaseInBackend() {
-        AsyncTask.run(
-                () -> purchaseService.pay(reservation.getId(), "pm_card_visa"),
-                this::onPaymentSucceeded,
-                err -> {
-                    if (err instanceof ApiException apiEx) {
-                        switch (apiEx.getCode()) {
-                            case "RESERVATION_ALREADY_PAID" -> {
-                                stopTimer();
-                                SessionManager.getInstance().setActiveReservation(null);
-                                bringAppToFront();
-                                openMyTicketsView();
-                            }
-                            case "PAYMENT_ATTEMPTS_EXHAUSTED", "RESERVATION_EXPIRED", "RESERVATION_NOT_ACTIVE" -> {
-                                stopTimer();
-                                SessionManager.getInstance().setActiveReservation(null);
-                                bringAppToFront();
-                                showInfoAndReturn("Reserva liberada", apiEx.getMessage());
-                            }
-                            default -> {
-                                paymentFinalized.set(false);
-                                statusMessageLabel.setText(apiEx.getMessage());
-                            }
-                        }
-                    } else {
-                        paymentFinalized.set(false);
-                        statusMessageLabel.setText("Pago confirmado en Stripe, pero no hubo respuesta de TicketHub al emitir boletos. Pulsa 'Verificar Pago Ahora' para reintentar.");
-                    }
-                }
-        );
+    private boolean handleTerminalReservationError(ApiException apiEx) {
+        switch (apiEx.getCode()) {
+            case "RESERVATION_ALREADY_PAID" -> {
+                stopTimer();
+                SessionManager.getInstance().setActiveReservation(null);
+                bringAppToFront();
+                openMyTicketsView();
+                return true;
+            }
+            case "PAYMENT_ATTEMPTS_EXHAUSTED", "RESERVATION_EXPIRED", "RESERVATION_NOT_ACTIVE" -> {
+                stopTimer();
+                SessionManager.getInstance().setActiveReservation(null);
+                bringAppToFront();
+                showInfoAndReturn("Reserva liberada", apiEx.getMessage());
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
     }
 
     @FXML
     public void onOpenStripeBrowser() {
-        if (activeSession != null && !activeSession.isExpired() && activeSession.getUrl() != null) {
-            openBrowser(activeSession.getUrl());
+        if (activeSession != null && activeSession.getCheckoutUrl() != null && !activeSession.getCheckoutUrl().isBlank()) {
+            openBrowser(activeSession.getCheckoutUrl());
         } else {
-            startStripeHostedCheckout(true);
+            startBackendCheckoutSession();
         }
     }
 
     @FXML
     public void onVerifyPaymentNow() {
         if (activeSession == null) {
-            startStripeHostedCheckout(true);
+            startBackendCheckoutSession();
             return;
         }
-        statusMessageLabel.setText("Consultando estado de tu pago en Stripe...");
-        pollStripeSession(true);
+        statusMessageLabel.setText("Consultando confirmación del pago en TicketHub...");
+        pollCheckoutSession(true);
     }
 
     @FXML
     public void onCopyCheckoutUrl() {
-        if (activeSession == null || activeSession.getUrl() == null) return;
+        if (activeSession == null || activeSession.getCheckoutUrl() == null) return;
         ClipboardContent cc = new ClipboardContent();
-        cc.putString(activeSession.getUrl());
+        cc.putString(activeSession.getCheckoutUrl());
         Clipboard.getSystemClipboard().setContent(cc);
         statusMessageLabel.setText("Enlace oficial de Stripe copiado al portapapeles.");
-    }
-
-    @FXML
-    public void onConfigureStripeKey() {
-        promptAndSaveSecretKey();
-    }
-
-    private void promptAndSaveSecretKey() {
-        TextInputDialog dialog = new TextInputDialog(
-                StripeConfig.getSecretKey() != null ? StripeConfig.getSecretKey() : "");
-        dialog.setTitle("Clave Secreta de Stripe");
-        dialog.setHeaderText("Configura tu Secret Key de Stripe (modo prueba)");
-        dialog.setContentText("Pega tu clave que empieza con sk_test_... (Stripe Dashboard → Developers → API keys):");
-        dialog.initOwner(ViewNavigator.getPrimaryStage());
-
-        Optional<String> entered = dialog.showAndWait();
-        if (entered.isEmpty()) return;
-        String val = entered.get().trim();
-        if (!StripeConfig.isValidSecretKey(val)) {
-            statusMessageLabel.setText("Clave inválida: debe comenzar con sk_test_.");
-            return;
-        }
-        StripeConfig.saveSecretKey(val);
-        startStripeHostedCheckout(false);
     }
 
     private void openBrowser(String url) {
@@ -498,16 +468,8 @@ public class CheckoutController {
         if (reservation == null) return;
         cancelReservationButton.setDisable(true);
         setSessionButtonsDisabled(true);
-        final StripeCheckoutService.CheckoutSession sessionToExpire = activeSession;
-        final String secretKey = StripeConfig.getSecretKey();
         AsyncTask.run(
-                () -> {
-                    var res = inventoryService.cancelReservation(reservation.getId());
-                    if (sessionToExpire != null && secretKey != null) {
-                        stripeCheckoutService.expireSessionQuietly(secretKey, sessionToExpire.getId());
-                    }
-                    return res;
-                },
+                () -> inventoryService.cancelReservation(reservation.getId()),
                 res -> {
                     stopTimer();
                     SessionManager.getInstance().setActiveReservation(null);

@@ -3,8 +3,10 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
@@ -21,6 +23,7 @@
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="healthStatusLabel" styleClass="info-text-secondary" text="Verificando servidor..." />
             <Button onAction="#onCheckHealth" styleClass="secondary-button" text="Comprobar conexión" />
+            <Button onAction="#onConfigureServerUrl" styleClass="secondary-button" text="Servidor..." />
         </HBox>
     </top>
 
@@ -53,27 +56,51 @@
                                 <PasswordField fx:id="loginPasswordField" promptText="************" />
                                 <TextField fx:id="loginPasswordVisibleField" managed="false" promptText="Tu contraseña" visible="false" />
                             </VBox>
-                            <Button fx:id="loginButton" maxWidth="Infinity" onAction="#onLogin" styleClass="primary-button" text="Ingresar" />
+                            <CheckBox fx:id="rememberMeCheck" text="Recordar mi sesión" />
+                            <Button fx:id="loginButton" defaultButton="true" maxWidth="Infinity" onAction="#onLogin" styleClass="primary-button" text="Ingresar" />
                         </VBox>
                     </Tab>
 
                     <Tab text="Crear cuenta">
-                        <VBox spacing="14">
-                            <padding><Insets bottom="4" left="4" right="4" top="16" /></padding>
-                            <VBox spacing="6">
-                                <Label styleClass="field-label" text="Nombre:" />
-                                <TextField fx:id="regNameField" promptText="nombre completo" />
+                        <ScrollPane fitToWidth="true" maxHeight="440">
+                            <VBox spacing="11">
+                                <padding><Insets bottom="8" left="4" right="8" top="12" /></padding>
+                                <VBox spacing="4">
+                                    <Label styleClass="field-label" text="Nombre:" />
+                                    <TextField fx:id="regNameField" promptText="Nombre completo" />
+                                </VBox>
+                                <VBox spacing="4">
+                                    <Label styleClass="field-label" text="Correo:" />
+                                    <TextField fx:id="regEmailField" promptText="correo@ejemplo.com" />
+                                </VBox>
+                                <HBox spacing="10">
+                                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                                        <Label styleClass="field-label" text="Teléfono móvil:" />
+                                        <TextField fx:id="regPhoneField" promptText="Ej. 3312345678" />
+                                    </VBox>
+                                    <VBox spacing="4" prefWidth="170">
+                                        <Label styleClass="field-label" text="Fecha de nacimiento:" />
+                                        <DatePicker fx:id="regBirthDatePicker" promptText="YYYY-MM-DD" maxWidth="Infinity" />
+                                    </VBox>
+                                </HBox>
+                                <VBox spacing="4">
+                                    <HBox alignment="CENTER_LEFT">
+                                        <Label styleClass="field-label" text="Contraseña:" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <CheckBox fx:id="regShowPasswordCheck" onAction="#onToggleRegShowPassword" text="Mostrar" />
+                                    </HBox>
+                                    <PasswordField fx:id="regPasswordField" promptText="(mínimo 8 caracteres)" />
+                                    <TextField fx:id="regPasswordVisibleField" managed="false" promptText="(mínimo 8 caracteres)" visible="false" />
+                                </VBox>
+                                <VBox spacing="4">
+                                    <Label styleClass="field-label" text="Confirmar contraseña:" />
+                                    <PasswordField fx:id="regConfirmPasswordField" promptText="Repite tu contraseña" />
+                                    <TextField fx:id="regConfirmPasswordVisibleField" managed="false" promptText="Repite tu contraseña" visible="false" />
+                                </VBox>
+                                <CheckBox fx:id="regTermsCheck" text="Acepto los Términos y el Aviso de Privacidad" wrapText="true" />
+                                <Button fx:id="registerButton" maxWidth="Infinity" onAction="#onRegister" styleClass="primary-button" text="Crear Cuenta" />
                             </VBox>
-                            <VBox spacing="6">
-                                <Label styleClass="field-label" text="Correo:" />
-                                <TextField fx:id="regEmailField" promptText="correo@ejemplo.com" />
-                            </VBox>
-                            <VBox spacing="6">
-                                <Label styleClass="field-label" text="Contraseña:" />
-                                <PasswordField fx:id="regPasswordField" promptText="(mínimo 8 caracteres)" />
-                            </VBox>
-                            <Button fx:id="registerButton" maxWidth="Infinity" onAction="#onRegister" styleClass="primary-button" text="Crear Cuenta" />
-                        </VBox>
+                        </ScrollPane>
                     </Tab>
                 </TabPane>
 

@@ -10,13 +10,18 @@ import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
 import com.cyberleek.frontend.util.ViewNavigator;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
+import javafx.util.Duration;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
@@ -32,6 +37,7 @@ import java.time.ZoneId;
 public class CatalogController {
     @FXML private HBox activeReservationBanner;
     @FXML private Label activeReservationLabel;
+    @FXML private ProgressIndicator loadingIndicator;
     @FXML private Label statusLabel;
     @FXML private TextField searchField;
     @FXML private ComboBox<CategoryOption> categoryCombo;
@@ -49,6 +55,8 @@ public class CatalogController {
     private int currentPage = 1;
     private int totalPages = 1;
     private Reservation activeReservation;
+    private Timeline reservationTimer;
+    private int reservationSecondsLeft;
 
     private static class CategoryOption {
         final String value;
@@ -81,21 +89,54 @@ public class CatalogController {
     }
 
     private void checkActiveReservation() {
+        stopTimer();
         if (!SessionManager.getInstance().hasRole("BUYER")) return;
         AsyncTask.run(
                 inventoryService::getActiveReservation,
                 res -> {
                     this.activeReservation = res;
+                    this.reservationSecondsLeft = Math.max(0, res.getSecondsRemaining());
+                    if (reservationSecondsLeft <= 0) {
+                        hideActiveReservationBanner();
+                        return;
+                    }
                     activeReservationLabel.setText("Tienes una reserva activa (expira en "
-                            + Formatters.formatCountdown(res.getSecondsRemaining()) + ")");
+                            + Formatters.formatCountdown(reservationSecondsLeft) + ")");
                     activeReservationBanner.setVisible(true);
                     activeReservationBanner.setManaged(true);
+                    startReservationCountdown();
                 },
-                err -> {
-                    activeReservationBanner.setVisible(false);
-                    activeReservationBanner.setManaged(false);
-                }
+                err -> hideActiveReservationBanner()
         );
+    }
+
+    private void startReservationCountdown() {
+        stopTimer();
+        reservationTimer = new Timeline(new KeyFrame(Duration.seconds(1), ev -> {
+            reservationSecondsLeft--;
+            if (reservationSecondsLeft <= 0) {
+                stopTimer();
+                hideActiveReservationBanner();
+                activeReservation = null;
+            } else {
+                activeReservationLabel.setText("Tienes una reserva activa (expira en "
+                        + Formatters.formatCountdown(reservationSecondsLeft) + ")");
+            }
+        }));
+        reservationTimer.setCycleCount(Animation.INDEFINITE);
+        reservationTimer.play();
+    }
+
+    private void hideActiveReservationBanner() {
+        activeReservationBanner.setVisible(false);
+        activeReservationBanner.setManaged(false);
+    }
+
+    public void stopTimer() {
+        if (reservationTimer != null) {
+            reservationTimer.stop();
+            reservationTimer = null;
+        }
     }
 
     @FXML
@@ -159,6 +200,7 @@ public class CatalogController {
         Instant to = toDate != null ? toDate.atTime(LocalTime.MAX).atZone(ZoneId.systemDefault()).toInstant() : null;
 
         statusLabel.setText("Cargando eventos...");
+        setLoading(true);
         emptyLabel.setVisible(false);
         emptyLabel.setManaged(false);
 
@@ -166,13 +208,22 @@ public class CatalogController {
                 () -> catalogService.listPublicEvents(q, category, city, null, from, to, currentPage, 12),
                 this::renderPage,
                 err -> {
+                    setLoading(false);
                     eventsFlow.getChildren().clear();
                     statusLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error al cargar el catálogo.");
                 }
         );
     }
 
+    private void setLoading(boolean loading) {
+        if (loadingIndicator != null) {
+            loadingIndicator.setVisible(loading);
+            loadingIndicator.setManaged(loading);
+        }
+    }
+
     private void renderPage(PageResult<Event> page) {
+        setLoading(false);
         eventsFlow.getChildren().clear();
         this.totalPages = Math.max(1, page.getTotalPages());
         this.currentPage = page.getPage();

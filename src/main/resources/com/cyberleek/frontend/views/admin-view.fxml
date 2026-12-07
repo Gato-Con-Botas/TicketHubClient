@@ -5,12 +5,16 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -96,28 +100,64 @@
             </Tab>
 
             <Tab text="Registrar Organizador">
-                <VBox spacing="16">
-                    <padding><Insets top="24" right="24" bottom="24" left="24"/></padding>
-                    <VBox maxWidth="480" spacing="14" styleClass="dark-panel">
-                        <Label text="Alta de Organizador" styleClass="subtitle-label"/>
-                        <Label text="Se generará una contraseña temporal y se enviará por correo electrónico al organizador."
-                               wrapText="true" styleClass="info-text-secondary"/>
-                        <VBox spacing="6">
-                            <Label text="Nombre de contacto" styleClass="field-label"/>
-                            <TextField fx:id="orgNameField" promptText="Ej. Carlos Méndez"/>
+                <ScrollPane fitToWidth="true">
+                    <VBox spacing="16">
+                        <padding><Insets top="20" right="24" bottom="24" left="24"/></padding>
+                        <VBox maxWidth="760" spacing="14" styleClass="dark-panel">
+                            <Label text="Alta de Organizador" styleClass="subtitle-label"/>
+                            <Label text="Se generará una contraseña temporal y se enviará por correo electrónico al organizador."
+                                   wrapText="true" styleClass="info-text-secondary"/>
+                            <GridPane hgap="14" vgap="10">
+                                <columnConstraints>
+                                    <ColumnConstraints percentWidth="50"/>
+                                    <ColumnConstraints percentWidth="50"/>
+                                </columnConstraints>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                    <Label text="Nombre de contacto *" styleClass="field-label"/>
+                                    <TextField fx:id="orgNameField" promptText="Ej. Carlos Méndez"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                    <Label text="Correo electrónico *" styleClass="field-label"/>
+                                    <TextField fx:id="orgEmailField" promptText="contacto@productora.mx"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                    <Label text="Nombre de la organización *" styleClass="field-label"/>
+                                    <TextField fx:id="orgCompanyField" promptText="Producciones Demo S.A."/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                    <Label text="Teléfono de contacto" styleClass="field-label"/>
+                                    <TextField fx:id="orgPhoneField" promptText="Ej. 3312345678"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                                    <Label text="Razón social" styleClass="field-label"/>
+                                    <TextField fx:id="orgBusinessNameField" promptText="Razón social o empresa"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                    <Label text="RFC / Identificador fiscal" styleClass="field-label"/>
+                                    <TextField fx:id="orgTaxIdField" promptText="Ej. XAXX010101000"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="3">
+                                    <Label text="Dirección fiscal o comercial" styleClass="field-label"/>
+                                    <TextField fx:id="orgBusinessAddressField" promptText="Calle, número y colonia"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="3">
+                                    <Label text="Ciudad" styleClass="field-label"/>
+                                    <TextField fx:id="orgBusinessCityField" promptText="Ej. Guadalajara"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
+                                    <Label text="Sitio web o red social" styleClass="field-label"/>
+                                    <TextField fx:id="orgWebsiteField" promptText="https://productora.mx"/>
+                                </VBox>
+                                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="5" GridPane.columnSpan="2">
+                                    <Label text="Descripción o giro de la productora" styleClass="field-label"/>
+                                    <TextArea fx:id="orgDescriptionArea" prefRowCount="2" promptText="Breve descripción de eventos y giro..."/>
+                                </VBox>
+                            </GridPane>
+                            <Button text="Dar de Alta Organizador" onAction="#onCreateOrganizer" styleClass="primary-button" maxWidth="Infinity"/>
+                            <Label fx:id="orgResultLabel" wrapText="true" styleClass="success-label"/>
                         </VBox>
-                        <VBox spacing="6">
-                            <Label text="Correo electrónico" styleClass="field-label"/>
-                            <TextField fx:id="orgEmailField" promptText="contacto@productora.mx"/>
-                        </VBox>
-                        <VBox spacing="6">
-                            <Label text="Nombre de la organización" styleClass="field-label"/>
-                            <TextField fx:id="orgCompanyField" promptText="Producciones Demo S.A."/>
-                        </VBox>
-                        <Button text="Dar de Alta Organizador" onAction="#onCreateOrganizer" styleClass="primary-button" maxWidth="Infinity"/>
-                        <Label fx:id="orgResultLabel" wrapText="true" styleClass="success-label"/>
                     </VBox>
-                </VBox>
+                </ScrollPane>
             </Tab>
 
             <Tab text="Recintos">
@@ -134,10 +174,12 @@
                     </HBox>
                     <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="colVId" text="ID" prefWidth="70"/>
-                            <TableColumn fx:id="colVName" text="Nombre" prefWidth="250"/>
-                            <TableColumn fx:id="colVAddress" text="Dirección" prefWidth="340"/>
-                            <TableColumn fx:id="colVCity" text="Ciudad" prefWidth="180"/>
+                            <TableColumn fx:id="colVId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colVName" text="Nombre" prefWidth="210"/>
+                            <TableColumn fx:id="colVAddress" text="Dirección" prefWidth="280"/>
+                            <TableColumn fx:id="colVCity" text="Ciudad" prefWidth="150"/>
+                            <TableColumn fx:id="colVState" text="Estado" prefWidth="130"/>
+                            <TableColumn fx:id="colVCapacity" text="Aforo Máx." prefWidth="100"/>
                         </columns>
                     </TableView>
                 </VBox>

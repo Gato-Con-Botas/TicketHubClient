@@ -34,11 +34,19 @@ public class CatalogService {
     public static class EventStaffAssignment {
         public final long eventId;
         public final long userId;
+        public final String assignedGate;
+        public final String shiftNotes;
         public final Instant assignedAt;
 
         public EventStaffAssignment(long eventId, long userId, Instant assignedAt) {
+            this(eventId, userId, null, null, assignedAt);
+        }
+
+        public EventStaffAssignment(long eventId, long userId, String assignedGate, String shiftNotes, Instant assignedAt) {
             this.eventId = eventId;
             this.userId = userId;
+            this.assignedGate = assignedGate;
+            this.shiftNotes = shiftNotes;
             this.assignedAt = assignedAt;
         }
     }
@@ -70,27 +78,47 @@ public class CatalogService {
     }
 
     public Event createEvent(long venueId, String title, String description, String category, Instant startsAt) throws Exception {
-        Map<String, Object> body = Map.of(
-                "venueId", venueId,
-                "title", title,
-                "description", description,
-                "category", category,
-                "startsAt", startsAt.toString()
-        );
+        return createEvent(venueId, title, description, category, startsAt, null, null, "ALL_AGES", null, null);
+    }
+
+    public Event createEvent(long venueId, String title, String description, String category, Instant startsAt,
+                             Instant doorsOpenAt, Instant endsAt, String ageRestriction,
+                             String lineup, String accessPolicy) throws Exception {
+        Map<String, Object> body = buildEventPayload(venueId, title, description, category, startsAt,
+                doorsOpenAt, endsAt, ageRestriction, lineup, accessPolicy);
         JsonNode root = api.call(api.request("POST", "/events", body), 201);
         return api.getMapper().treeToValue(root, Event.class);
     }
 
     public Event updateEvent(long eventId, long venueId, String title, String description, String category, Instant startsAt) throws Exception {
-        Map<String, Object> body = Map.of(
-                "venueId", venueId,
-                "title", title,
-                "description", description,
-                "category", category,
-                "startsAt", startsAt.toString()
-        );
+        return updateEvent(eventId, venueId, title, description, category, startsAt, null, null, "ALL_AGES", null, null);
+    }
+
+    public Event updateEvent(long eventId, long venueId, String title, String description, String category, Instant startsAt,
+                             Instant doorsOpenAt, Instant endsAt, String ageRestriction,
+                             String lineup, String accessPolicy) throws Exception {
+        Map<String, Object> body = buildEventPayload(venueId, title, description, category, startsAt,
+                doorsOpenAt, endsAt, ageRestriction, lineup, accessPolicy);
         JsonNode root = api.call(api.request("PUT", "/events/" + eventId, body), 200);
         return api.getMapper().treeToValue(root, Event.class);
+    }
+
+    private static Map<String, Object> buildEventPayload(long venueId, String title, String description,
+                                                         String category, Instant startsAt, Instant doorsOpenAt,
+                                                         Instant endsAt, String ageRestriction,
+                                                         String lineup, String accessPolicy) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("venueId", venueId);
+        body.put("title", title);
+        body.put("description", description);
+        body.put("category", category);
+        body.put("startsAt", startsAt.toString());
+        if (doorsOpenAt != null) body.put("doorsOpenAt", doorsOpenAt.toString());
+        if (endsAt != null) body.put("endsAt", endsAt.toString());
+        if (ageRestriction != null && !ageRestriction.isBlank()) body.put("ageRestriction", ageRestriction);
+        if (lineup != null && !lineup.isBlank()) body.put("lineup", lineup.trim());
+        if (accessPolicy != null && !accessPolicy.isBlank()) body.put("accessPolicy", accessPolicy.trim());
+        return body;
     }
 
     public void deleteEvent(long eventId) throws Exception {
@@ -132,15 +160,45 @@ public class CatalogService {
     }
 
     public Venue createVenue(String name, String address, String city) throws Exception {
-        JsonNode root = api.call(api.request("POST", "/venues",
-                Map.of("name", name, "address", address, "city", city)), 201);
+        return createVenue(name, address, city, null, null, null, null, null, null);
+    }
+
+    public Venue createVenue(String name, String address, String city,
+                             String state, String country, String postalCode,
+                             Integer maxCapacity, String contactPhone, String accessNotes) throws Exception {
+        Map<String, Object> body = buildVenuePayload(name, address, city, state, country, postalCode,
+                maxCapacity, contactPhone, accessNotes);
+        JsonNode root = api.call(api.request("POST", "/venues", body), 201);
         return api.getMapper().treeToValue(root, Venue.class);
     }
 
     public Venue updateVenue(long venueId, String name, String address, String city) throws Exception {
-        JsonNode root = api.call(api.request("PUT", "/venues/" + venueId,
-                Map.of("name", name, "address", address, "city", city)), 200);
+        return updateVenue(venueId, name, address, city, null, null, null, null, null, null);
+    }
+
+    public Venue updateVenue(long venueId, String name, String address, String city,
+                             String state, String country, String postalCode,
+                             Integer maxCapacity, String contactPhone, String accessNotes) throws Exception {
+        Map<String, Object> body = buildVenuePayload(name, address, city, state, country, postalCode,
+                maxCapacity, contactPhone, accessNotes);
+        JsonNode root = api.call(api.request("PUT", "/venues/" + venueId, body), 200);
         return api.getMapper().treeToValue(root, Venue.class);
+    }
+
+    private static Map<String, Object> buildVenuePayload(String name, String address, String city,
+                                                         String state, String country, String postalCode,
+                                                         Integer maxCapacity, String contactPhone, String accessNotes) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("name", name);
+        body.put("address", address);
+        body.put("city", city);
+        if (state != null && !state.isBlank()) body.put("state", state.trim());
+        if (country != null && !country.isBlank()) body.put("country", country.trim());
+        if (postalCode != null && !postalCode.isBlank()) body.put("postalCode", postalCode.trim());
+        if (maxCapacity != null) body.put("maxCapacity", maxCapacity);
+        if (contactPhone != null && !contactPhone.isBlank()) body.put("contactPhone", contactPhone.trim());
+        if (accessNotes != null && !accessNotes.isBlank()) body.put("accessNotes", accessNotes.trim());
+        return body;
     }
 
     public void deleteVenue(long venueId) throws Exception {
@@ -152,13 +210,28 @@ public class CatalogService {
         List<EventStaffAssignment> list = new ArrayList<>();
         for (JsonNode n : root) {
             Instant assignedAt = n.hasNonNull("assignedAt") ? Instant.parse(n.get("assignedAt").asText()) : null;
-            list.add(new EventStaffAssignment(n.get("eventId").asLong(), n.get("userId").asLong(), assignedAt));
+            String assignedGate = n.hasNonNull("assignedGate") ? n.get("assignedGate").asText() : null;
+            String shiftNotes = n.hasNonNull("shiftNotes") ? n.get("shiftNotes").asText() : null;
+            list.add(new EventStaffAssignment(
+                    n.get("eventId").asLong(),
+                    n.get("userId").asLong(),
+                    assignedGate,
+                    shiftNotes,
+                    assignedAt
+            ));
         }
         return list;
     }
 
     public void assignEventStaff(long eventId, long userId) throws Exception {
-        api.call(api.request("PUT", "/events/" + eventId + "/staff/" + userId, null), 200);
+        assignEventStaff(eventId, userId, null, null);
+    }
+
+    public void assignEventStaff(long eventId, long userId, String assignedGate, String shiftNotes) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        if (assignedGate != null && !assignedGate.isBlank()) body.put("assignedGate", assignedGate.trim());
+        if (shiftNotes != null && !shiftNotes.isBlank()) body.put("shiftNotes", shiftNotes.trim());
+        api.call(api.request("PUT", "/events/" + eventId + "/staff/" + userId, body.isEmpty() ? null : body), 200);
     }
 
     public void unassignEventStaff(long eventId, long userId) throws Exception {

@@ -19,10 +19,12 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -44,6 +46,7 @@ import java.util.Set;
 public class EventDetailController {
     @FXML private Label eventTitleLabel;
     @FXML private Label eventMetaLabel;
+    @FXML private ProgressIndicator loadingIndicator;
     @FXML private Label soldOutBanner;
     @FXML private StackPane posterContainer;
     @FXML private ImageView posterImageView;
@@ -62,6 +65,7 @@ public class EventDetailController {
     private long eventId;
     private Event currentEvent;
     private final Map<Long, SelectedSeatInfo> selectedSeats = new LinkedHashMap<>();
+    private final Map<Long, ToggleButton> seatButtons = new HashMap<>();
     private final Map<Long, Integer> generalQuantities = new LinkedHashMap<>();
     private final Map<Long, ZoneAvailability> zoneById = new HashMap<>();
     private final Set<Long> highlightedUnavailableSeats = new HashSet<>();
@@ -103,9 +107,11 @@ public class EventDetailController {
         posterImageView.setImage(null);
         zonesContainer.getChildren().clear();
         selectedSeats.clear();
+        seatButtons.clear();
         generalQuantities.clear();
         zoneById.clear();
         updateSummary();
+        setLoading(true);
 
         boolean isBuyer = SessionManager.getInstance().hasRole("BUYER");
         reserveButton.setDisable(!isBuyer);
@@ -127,6 +133,7 @@ public class EventDetailController {
                 },
                 this::renderEventData,
                 err -> {
+                    setLoading(false);
                     if (err instanceof ApiException apiEx &&
                             ("EVENT_NOT_FOUND".equals(apiEx.getCode())
                                     || "EVENT_CANCELLED".equals(apiEx.getCode())
@@ -139,14 +146,49 @@ public class EventDetailController {
         );
     }
 
+    private void setLoading(boolean loading) {
+        if (loadingIndicator != null) {
+            loadingIndicator.setVisible(loading);
+            loadingIndicator.setManaged(loading);
+        }
+    }
+
     private void renderEventData(LoadedEventData data) {
+        setLoading(false);
         this.currentEvent = data.event;
         Event ev = data.event;
         eventTitleLabel.setText(ev.getTitle());
-        eventMetaLabel.setText(Formatters.categoryLabel(ev.getCategory()) + " · " + Formatters.formatInstant(ev.getStartsAt()));
-        descriptionLabel.setText(ev.getDescription());
+        StringBuilder meta = new StringBuilder();
+        meta.append(Formatters.categoryLabel(ev.getCategory()))
+                .append(" · ").append(Formatters.formatInstant(ev.getStartsAt()));
+        if (ev.getAgeRestriction() != null) {
+            meta.append(" · ").append(Formatters.ageRestrictionLabel(ev.getAgeRestriction()));
+        }
+        if (ev.getDoorsOpenAt() != null) {
+            meta.append(" · Puertas: ").append(Formatters.formatInstant(ev.getDoorsOpenAt()));
+        }
+        eventMetaLabel.setText(meta.toString());
+
+        StringBuilder descBuilder = new StringBuilder(ev.getDescription() != null ? ev.getDescription() : "");
+        if (ev.getLineup() != null && !ev.getLineup().isBlank()) {
+            descBuilder.append("\n\nLineup: ").append(ev.getLineup());
+        }
+        if (ev.getAccessPolicy() != null && !ev.getAccessPolicy().isBlank()) {
+            descBuilder.append("\nPolíticas de acceso: ").append(ev.getAccessPolicy());
+        }
+        descriptionLabel.setText(descBuilder.toString());
+
         if (ev.getVenue() != null) {
-            venueLabel.setText(ev.getVenue().getName() + " — " + ev.getVenue().getAddress() + ", " + ev.getVenue().getCity());
+            StringBuilder v = new StringBuilder(ev.getVenue().getName())
+                    .append(" — ").append(ev.getVenue().getAddress())
+                    .append(", ").append(ev.getVenue().getCity());
+            if (ev.getVenue().getState() != null && !ev.getVenue().getState().isBlank()) {
+                v.append(", ").append(ev.getVenue().getState());
+            }
+            if (ev.getVenue().getMaxCapacity() != null) {
+                v.append(" · Aforo máx.: ").append(ev.getVenue().getMaxCapacity());
+            }
+            venueLabel.setText(v.toString());
         }
         if (ev.getPosterUrl() != null && !ev.getPosterUrl().isBlank()) {
             AsyncTask.run(
@@ -251,10 +293,17 @@ public class EventDetailController {
                 String label = row.getRowLabel() + seat.getSeatNumber();
                 ToggleButton btn = new ToggleButton(label);
                 btn.setUserData(seat.getId());
+                seatButtons.put(seat.getId(), btn);
 
                 if (!seat.isAvailable()) {
                     btn.setDisable(true);
-                    btn.getStyleClass().add("seat-taken");
+                    if ("RESERVED".equals(seat.getStatus())) {
+                        btn.getStyleClass().add("seat-reserved");
+                        btn.setTooltip(new Tooltip("Apartado temporalmente"));
+                    } else {
+                        btn.getStyleClass().add("seat-taken");
+                        btn.setTooltip(new Tooltip("Vendido"));
+                    }
                     if (highlightedUnavailableSeats.contains(seat.getId())) {
                         btn.setStyle("-fx-border-color: #ff6b6b; -fx-border-width: 2;");
                     }
@@ -304,9 +353,30 @@ public class EventDetailController {
         BigDecimal total = BigDecimal.ZERO;
 
         for (SelectedSeatInfo s : selectedSeats.values()) {
-            Label itemLbl = new Label("• " + s.zoneName + " · Asiento " + s.label + " — " + Formatters.formatMoney(s.price));
+            HBox row = new HBox(6);
+            row.setAlignment(Pos.CENTER_LEFT);
+            Label itemLbl = new Label("• " + s.zoneName + " · " + s.label + " — " + Formatters.formatMoney(s.price));
             itemLbl.getStyleClass().add("field-label");
-            selectionSummaryBox.getChildren().add(itemLbl);
+            itemLbl.setWrapText(true);
+            HBox.setHgrow(itemLbl, Priority.ALWAYS);
+            Region sp = new Region();
+            HBox.setHgrow(sp, Priority.ALWAYS);
+
+            Button removeBtn = new Button("✕");
+            removeBtn.getStyleClass().add("chip-remove-btn");
+            removeBtn.setTooltip(new Tooltip("Quitar asiento " + s.label));
+            removeBtn.setOnAction(ev -> {
+                ToggleButton seatBtn = seatButtons.get(s.seatId);
+                if (seatBtn != null && seatBtn.isSelected()) {
+                    seatBtn.setSelected(false);
+                } else {
+                    selectedSeats.remove(s.seatId);
+                    updateSummary();
+                }
+            });
+
+            row.getChildren().addAll(itemLbl, sp, removeBtn);
+            selectionSummaryBox.getChildren().add(row);
             total = total.add(s.price);
         }
 

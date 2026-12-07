@@ -1,5 +1,6 @@
 package com.cyberleek.frontend.service;
 
+import com.cyberleek.frontend.model.CheckoutSessionResponse;
 import com.cyberleek.frontend.model.EventSales;
 import com.cyberleek.frontend.model.PageResult;
 import com.cyberleek.frontend.model.Purchase;
@@ -24,9 +25,49 @@ public class PurchaseService {
         this.api = api;
     }
 
+    public static class VerifySessionResult {
+        private final boolean pending;
+        private final PurchaseResult purchaseResult;
+
+        private VerifySessionResult(boolean pending, PurchaseResult purchaseResult) {
+            this.pending = pending;
+            this.purchaseResult = purchaseResult;
+        }
+
+        public static VerifySessionResult pending() {
+            return new VerifySessionResult(true, null);
+        }
+
+        public static VerifySessionResult confirmed(PurchaseResult result) {
+            return new VerifySessionResult(false, result);
+        }
+
+        public boolean isPending() { return pending; }
+        public PurchaseResult getPurchaseResult() { return purchaseResult; }
+    }
+
+    public CheckoutSessionResponse createCheckoutSession(long reservationId) throws Exception {
+        JsonNode root = api.call(api.request("POST", "/purchases/checkout-session",
+                Map.of("reservationId", reservationId)), 201);
+        return parseCheckoutSession(root);
+    }
+
+    public VerifySessionResult verifyCheckoutSession(String sessionId) throws Exception {
+        JsonNode root = api.call(api.request("POST", "/purchases/checkout-session/" + sessionId + "/verify",
+                Map.of()), 200);
+        if ("CHECKOUT_PENDING".equalsIgnoreCase(root.path("status").asText(""))) {
+            return VerifySessionResult.pending();
+        }
+        return VerifySessionResult.confirmed(parsePurchaseResult(root));
+    }
+
     public PurchaseResult pay(long reservationId, String paymentMethodToken) throws Exception {
         JsonNode root = api.call(api.request("POST", "/purchases",
                 Map.of("reservationId", reservationId, "paymentMethodToken", paymentMethodToken)), 201);
+        return parsePurchaseResult(root);
+    }
+
+    private static PurchaseResult parsePurchaseResult(JsonNode root) {
         PurchaseResult result = new PurchaseResult();
         result.setPurchase(parsePurchase(root.get("purchase")));
         result.setTicketIssuance(root.path("ticketIssuance").asText("PENDING"));
@@ -36,6 +77,29 @@ public class PurchaseService {
         }
         result.setTicketIds(ids);
         return result;
+    }
+
+    public static CheckoutSessionResponse parseCheckoutSession(JsonNode root) {
+        CheckoutSessionResponse res = new CheckoutSessionResponse();
+        res.setPurchaseId(root.path("purchaseId").asLong());
+        res.setReservationId(root.path("reservationId").asLong());
+        res.setCheckoutSessionId(root.path("checkoutSessionId").asText(""));
+        res.setCheckoutUrl(root.path("checkoutUrl").asText(""));
+        if (root.hasNonNull("expiresAt")) {
+            res.setExpiresAt(Instant.parse(root.get("expiresAt").asText()));
+        }
+        res.setTotal(new BigDecimal(root.path("total").asText("0.00")));
+        if (root.hasNonNull("subtotal")) {
+            res.setSubtotal(new BigDecimal(root.get("subtotal").asText("0.00")));
+        }
+        if (root.hasNonNull("serviceFee")) {
+            res.setServiceFee(new BigDecimal(root.get("serviceFee").asText("0.00")));
+        }
+        if (root.hasNonNull("taxAmount")) {
+            res.setTaxAmount(new BigDecimal(root.get("taxAmount").asText("0.00")));
+        }
+        res.setCurrency(root.path("currency").asText("MXN"));
+        return res;
     }
 
     public PageResult<Purchase> listMyPurchases(int page, int pageSize) throws Exception {
@@ -70,6 +134,15 @@ public class PurchaseService {
         p.setUserId(n.get("userId").asLong());
         p.setEventId(n.get("eventId").asLong());
         p.setTotal(new BigDecimal(n.get("total").asText("0.00")));
+        if (n.hasNonNull("subtotal")) {
+            p.setSubtotal(new BigDecimal(n.get("subtotal").asText("0.00")));
+        }
+        if (n.hasNonNull("serviceFee")) {
+            p.setServiceFee(new BigDecimal(n.get("serviceFee").asText("0.00")));
+        }
+        if (n.hasNonNull("taxAmount")) {
+            p.setTaxAmount(new BigDecimal(n.get("taxAmount").asText("0.00")));
+        }
         p.setCurrency(n.path("currency").asText("MXN"));
         p.setPaymentProvider(n.path("paymentProvider").asText("stripe"));
         p.setPaymentReference(n.hasNonNull("paymentReference") ? n.get("paymentReference").asText() : "");

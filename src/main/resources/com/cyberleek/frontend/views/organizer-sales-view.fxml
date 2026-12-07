@@ -21,6 +21,7 @@
             <Label text="Tablero de Ventas" styleClass="title-label-light"/>
             <Region HBox.hgrow="ALWAYS"/>
             <ComboBox fx:id="eventCombo" prefWidth="320" onAction="#onSelectEvent"/>
+            <Button fx:id="exportCsvButton" text="Exportar CSV" onAction="#onExportCsv" styleClass="secondary-button" disable="true"/>
             <Button text="Actualizar" onAction="#onSelectEvent" styleClass="primary-button"/>
         </HBox>
     </top>
@@ -72,6 +73,10 @@
 
                 <VBox styleClass="dark-panel" prefWidth="400" spacing="10">
                     <Label text="Ventas por Día (CDMX)" styleClass="subtitle-label"/>
+                    <BarChart fx:id="dayRevenueChart" legendVisible="false" animated="false" prefHeight="200">
+                        <xAxis><CategoryAxis label="Día"/></xAxis>
+                        <yAxis><NumberAxis label="Ingresos (MXN)"/></yAxis>
+                    </BarChart>
                     <TableView fx:id="dayTable" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="colDayDate" text="Fecha" prefWidth="115"/>

@@ -21,6 +21,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -31,17 +32,23 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
 import java.awt.Desktop;
 import java.io.File;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class MyTicketsController {
+    @FXML private ProgressIndicator loadingIndicator;
     @FXML private TabPane mainTabs;
     @FXML private ComboBox<String> ticketStatusCombo;
     @FXML private Button clearEventFilterBtn;
+    @FXML private Button downloadAllPdfBtn;
     @FXML private Button ticketsPrevBtn;
     @FXML private Button ticketsNextBtn;
     @FXML private Label ticketsPageLabel;
@@ -70,6 +77,7 @@ public class MyTicketsController {
     private Long ticketsEventIdFilter;
     private int purchasesPage = 1;
     private int purchasesTotalPages = 1;
+    private List<Ticket> currentTickets = new ArrayList<>();
 
     @FXML
     public void initialize() {
@@ -177,24 +185,42 @@ public class MyTicketsController {
         String selected = ticketStatusCombo.getValue();
         String statusFilter = (selected == null || "Todos".equals(selected)) ? null : selected;
         ticketsInfoLabel.setText("Cargando boletos...");
+        setLoading(true);
+        if (downloadAllPdfBtn != null) {
+            downloadAllPdfBtn.setDisable(true);
+        }
 
         AsyncTask.run(
                 () -> ticketService.listMyTickets(statusFilter, ticketsEventIdFilter, ticketsPage, 10),
                 this::renderTickets,
                 err -> {
+                    setLoading(false);
+                    currentTickets.clear();
                     ticketsListBox.getChildren().clear();
                     ticketsInfoLabel.setText(err instanceof ApiException a ? a.getMessage() : "No se pudieron cargar los boletos.");
                 }
         );
     }
 
+    private void setLoading(boolean loading) {
+        if (loadingIndicator != null) {
+            loadingIndicator.setVisible(loading);
+            loadingIndicator.setManaged(loading);
+        }
+    }
+
     private void renderTickets(PageResult<Ticket> page) {
+        setLoading(false);
         ticketsListBox.getChildren().clear();
+        currentTickets = new ArrayList<>(page.getItems());
         ticketsTotalPages = Math.max(1, page.getTotalPages());
         ticketsPage = page.getPage();
         ticketsPageLabel.setText("Página " + ticketsPage + " de " + ticketsTotalPages);
         ticketsPrevBtn.setDisable(ticketsPage <= 1);
         ticketsNextBtn.setDisable(ticketsPage >= ticketsTotalPages);
+        if (downloadAllPdfBtn != null) {
+            downloadAllPdfBtn.setDisable(currentTickets.isEmpty());
+        }
 
         if (page.getItems().isEmpty()) {
             ticketsInfoLabel.setText("Aún no tienes boletos");
@@ -273,7 +299,13 @@ public class MyTicketsController {
             default -> "badge-used";
         };
         statusBadge.getStyleClass().add(badgeClass);
-        topRow.getChildren().addAll(title, sp, statusBadge);
+        topRow.getChildren().addAll(title, sp);
+        if ("CANCELLED".equals(t.getEventStatus())) {
+            Label eventCancelledBadge = new Label("EVENTO CANCELADO");
+            eventCancelledBadge.getStyleClass().add("badge-cancelled");
+            topRow.getChildren().add(eventCancelledBadge);
+        }
+        topRow.getChildren().add(statusBadge);
 
         Label dateLbl = new Label("Fecha: " + Formatters.formatInstant(t.getEventStartsAt()));
         dateLbl.setStyle("-fx-text-fill: #444444;");
@@ -281,7 +313,11 @@ public class MyTicketsController {
         Label venueLbl = new Label("Recinto: " + t.getVenueName() + " · " + t.getEventCity());
         venueLbl.setStyle("-fx-text-fill: #444444;");
 
-        Label seatLbl = new Label("Zona: " + t.getZoneName() + " · " + t.getSeatDisplay());
+        String seatText = "Zona: " + t.getZoneName() + " · " + t.getSeatDisplay();
+        if (t.getAccessGate() != null && !t.getAccessGate().isBlank()) {
+            seatText += " · Puerta: " + t.getAccessGate();
+        }
+        Label seatLbl = new Label(seatText);
         seatLbl.setStyle("-fx-text-fill: #1a1a2e; -fx-font-weight: bold;");
 
         HBox actions = new HBox(10);
@@ -308,8 +344,12 @@ public class MyTicketsController {
         }
 
         info.getChildren().addAll(topRow, dateLbl, venueLbl, seatLbl);
-        if (t.getUsedAt() != null) {
-            Label usedLbl = new Label("Validado en entrada: " + Formatters.formatInstant(t.getUsedAt()));
+        if ("USED".equals(t.getStatus()) && t.getUsedAt() != null) {
+            Label usedLbl = new Label("Validado: " + Formatters.formatInstant(t.getUsedAt()));
+            usedLbl.setStyle("-fx-text-fill: #7f1d1d; -fx-font-size: 12px;");
+            info.getChildren().add(usedLbl);
+        } else if (t.getUsedAt() != null) {
+            Label usedLbl = new Label("Validado: " + Formatters.formatInstant(t.getUsedAt()));
             usedLbl.setStyle("-fx-text-fill: #7f1d1d; -fx-font-size: 12px;");
             info.getChildren().add(usedLbl);
         } else if ("CANCELLED".equals(t.getStatus())) {
@@ -320,6 +360,68 @@ public class MyTicketsController {
         info.getChildren().add(actions);
         card.getChildren().addAll(qrBox, info);
         return card;
+    }
+
+    @FXML
+    public void onDownloadAllTicketsPdf() {
+        if (currentTickets.isEmpty()) return;
+
+        DirectoryChooser dc = new DirectoryChooser();
+        dc.setTitle("Selecciona la carpeta para guardar todos los boletos PDF");
+        File dir = dc.showDialog(ViewNavigator.getPrimaryStage());
+        if (dir == null) return;
+
+        Path outDir = dir.toPath();
+        downloadAllPdfBtn.setDisable(true);
+        downloadAllPdfBtn.setText("Exportando...");
+        setLoading(true);
+        List<Ticket> toExport = List.copyOf(currentTickets);
+
+        AsyncTask.run(
+                () -> {
+                    for (Ticket ticket : toExport) {
+                        Ticket fresh = ticket;
+                        try {
+                            fresh = ticketService.getTicket(ticket.getId());
+                        } catch (Exception ignored) {
+                        }
+                        byte[] qrBytes = null;
+                        if (fresh.getQrImageUrl() != null && !fresh.getQrImageUrl().isBlank()) {
+                            qrBytes = ticketService.downloadTicketQrBytes(fresh.getQrImageUrl());
+                        }
+                        String id = fresh.getId() != null ? fresh.getId() : "boleto";
+                        String shortId = id.length() >= 8 ? id.substring(0, 8) : id;
+                        TicketPdfExporter.exportToPdf(
+                                fresh,
+                                qrBytes,
+                                SessionManager.getInstance().getCurrentUser(),
+                                outDir.resolve("boleto-" + shortId + ".pdf")
+                        );
+                    }
+                    return toExport.size();
+                },
+                count -> {
+                    setLoading(false);
+                    downloadAllPdfBtn.setDisable(false);
+                    downloadAllPdfBtn.setText("Descargar Todos en PDF");
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION,
+                            "Se guardaron " + count + " boletos en:\n" + outDir.toAbsolutePath());
+                    ok.setTitle("PDFs Guardados");
+                    ok.setHeaderText("Descarga masiva completada");
+                    ok.initOwner(ViewNavigator.getPrimaryStage());
+                    ok.showAndWait();
+                },
+                err -> {
+                    setLoading(false);
+                    downloadAllPdfBtn.setDisable(false);
+                    downloadAllPdfBtn.setText("Descargar Todos en PDF");
+                    Alert fail = new Alert(Alert.AlertType.ERROR,
+                            err instanceof ApiException a ? a.getMessage() : "No se pudieron exportar todos los boletos a PDF.");
+                    fail.setTitle("Error al exportar PDF");
+                    fail.initOwner(ViewNavigator.getPrimaryStage());
+                    fail.showAndWait();
+                }
+        );
     }
 
     private void exportTicketToPdfInteractive(Ticket ticket, Button triggerBtn) {
@@ -435,8 +537,11 @@ public class MyTicketsController {
                     StringBuilder sb = new StringBuilder();
                     sb.append("Estado: ").append(Formatters.statusLabel(fresh.getStatus()))
                             .append("\nEvento: ").append(Formatters.formatInstant(fresh.getEventStartsAt()))
-                            .append("\nRecinto: ").append(fresh.getVenueName()).append(" · ").append(fresh.getEventCity())
-                            .append("\nEmitido: ").append(Formatters.formatInstant(fresh.getIssuedAt()))
+                            .append("\nRecinto: ").append(fresh.getVenueName()).append(" · ").append(fresh.getEventCity());
+                    if (fresh.getAccessGate() != null && !fresh.getAccessGate().isBlank()) {
+                        sb.append("\nPuerta de acceso: ").append(fresh.getAccessGate());
+                    }
+                    sb.append("\nEmitido: ").append(Formatters.formatInstant(fresh.getIssuedAt()))
                             .append("\nID: ").append(fresh.getId());
                     if (fresh.getUsedAt() != null) {
                         sb.append("\nUsado el: ").append(Formatters.formatInstant(fresh.getUsedAt()));

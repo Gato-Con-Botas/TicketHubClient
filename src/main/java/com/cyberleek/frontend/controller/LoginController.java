@@ -1,6 +1,7 @@
 package com.cyberleek.frontend.controller;
 
 import com.cyberleek.frontend.TicketHubApp;
+import com.cyberleek.frontend.service.ApiClient;
 import com.cyberleek.frontend.service.ApiException;
 import com.cyberleek.frontend.service.AuthService;
 import com.cyberleek.frontend.util.AsyncTask;
@@ -10,12 +11,16 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.util.Optional;
 
 public class LoginController {
     @FXML private Label healthStatusLabel;
@@ -24,11 +29,19 @@ public class LoginController {
     @FXML private PasswordField loginPasswordField;
     @FXML private TextField loginPasswordVisibleField;
     @FXML private CheckBox showPasswordCheck;
+    @FXML private CheckBox rememberMeCheck;
     @FXML private Button loginButton;
 
     @FXML private TextField regNameField;
     @FXML private TextField regEmailField;
+    @FXML private TextField regPhoneField;
+    @FXML private DatePicker regBirthDatePicker;
     @FXML private PasswordField regPasswordField;
+    @FXML private TextField regPasswordVisibleField;
+    @FXML private CheckBox regShowPasswordCheck;
+    @FXML private PasswordField regConfirmPasswordField;
+    @FXML private TextField regConfirmPasswordVisibleField;
+    @FXML private CheckBox regTermsCheck;
     @FXML private Button registerButton;
 
     @FXML private Label messageLabel;
@@ -38,7 +51,15 @@ public class LoginController {
     @FXML
     public void initialize() {
         loginPasswordVisibleField.textProperty().bindBidirectional(loginPasswordField.textProperty());
-        authTabs.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> messageLabel.setText(""));
+        regPasswordVisibleField.textProperty().bindBidirectional(regPasswordField.textProperty());
+        regConfirmPasswordVisibleField.textProperty().bindBidirectional(regConfirmPasswordField.textProperty());
+
+        authTabs.getSelectionModel().selectedIndexProperty().addListener((obs, oldIdx, newIdx) -> {
+            messageLabel.setText("");
+            boolean isLoginTab = newIdx != null && newIdx.intValue() == 0;
+            loginButton.setDefaultButton(isLoginTab);
+            registerButton.setDefaultButton(!isLoginTab);
+        });
         onCheckHealth();
     }
 
@@ -50,11 +71,40 @@ public class LoginController {
 
     @FXML
     public void onToggleShowPassword() {
-        boolean show = showPasswordCheck.isSelected();
-        loginPasswordVisibleField.setVisible(show);
-        loginPasswordVisibleField.setManaged(show);
-        loginPasswordField.setVisible(!show);
-        loginPasswordField.setManaged(!show);
+        toggleFieldVisibility(showPasswordCheck.isSelected(), loginPasswordField, loginPasswordVisibleField);
+    }
+
+    @FXML
+    public void onToggleRegShowPassword() {
+        boolean show = regShowPasswordCheck.isSelected();
+        toggleFieldVisibility(show, regPasswordField, regPasswordVisibleField);
+        toggleFieldVisibility(show, regConfirmPasswordField, regConfirmPasswordVisibleField);
+    }
+
+    private void toggleFieldVisibility(boolean show, PasswordField masked, TextField visible) {
+        visible.setVisible(show);
+        visible.setManaged(show);
+        masked.setVisible(!show);
+        masked.setManaged(!show);
+    }
+
+    @FXML
+    public void onConfigureServerUrl() {
+        TextInputDialog dialog = new TextInputDialog(ApiClient.getInstance().getBaseUrl());
+        dialog.setTitle("Configurar Servidor API");
+        dialog.setHeaderText("URL base de TicketHub-API");
+        dialog.setContentText("Ingresa la URL del gateway (ej. http://172.178.124.159:8080/api/v1):");
+        dialog.initOwner(ViewNavigator.getPrimaryStage());
+
+        Optional<String> entered = dialog.showAndWait();
+        if (entered.isEmpty()) return;
+        try {
+            ApiClient.getInstance().setBaseUrl(entered.get());
+            messageLabel.setText("");
+            onCheckHealth();
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+        }
     }
 
     @FXML
@@ -97,8 +147,9 @@ public class LoginController {
         loginButton.setDisable(true);
         messageLabel.setText("");
 
+        boolean remember = rememberMeCheck != null && rememberMeCheck.isSelected();
         AsyncTask.run(
-                () -> authService.login(email, password, false),
+                () -> authService.login(email, password, remember),
                 user -> {
                     loginButton.setDisable(false);
                     TicketHubApp.routeAuthenticatedUser(user);
@@ -114,7 +165,10 @@ public class LoginController {
     public void onRegister() {
         String name = regNameField.getText() == null ? "" : regNameField.getText().trim();
         String email = regEmailField.getText() == null ? "" : regEmailField.getText().trim();
+        String phone = regPhoneField.getText() == null ? "" : regPhoneField.getText().trim();
+        LocalDate birthDate = regBirthDatePicker.getValue();
         String password = regPasswordField.getText() == null ? "" : regPasswordField.getText();
+        String confirmPassword = regConfirmPasswordField.getText() == null ? "" : regConfirmPasswordField.getText();
 
         if (!InputValidator.isWithinLength(name, 1, 120)) {
             showError("El nombre debe tener entre 1 y 120 caracteres.");
@@ -124,19 +178,36 @@ public class LoginController {
             showError("Ingresa un correo electrónico válido (máximo 255 caracteres).");
             return;
         }
+        if (!phone.isBlank() && phone.length() > 20) {
+            showError("El teléfono no debe exceder 20 caracteres.");
+            return;
+        }
+        if (birthDate != null && !birthDate.isBefore(LocalDate.now())) {
+            showError("La fecha de nacimiento debe ser anterior a hoy.");
+            return;
+        }
         if (!AuthService.isPasswordWithinByteLimit(password)) {
             showError("La contraseña debe tener mínimo 8 caracteres y máximo 72 bytes UTF-8.");
+            return;
+        }
+        if (!password.equals(confirmPassword)) {
+            showError("Las contraseñas no coinciden.");
+            return;
+        }
+        if (!regTermsCheck.isSelected()) {
+            showError("Debes aceptar los Términos y el Aviso de Privacidad.");
             return;
         }
 
         registerButton.setDisable(true);
         messageLabel.setText("");
 
+        boolean remember = rememberMeCheck != null && rememberMeCheck.isSelected();
         AsyncTask.run(
                 () -> {
-                    authService.registerBuyer(name, email, password);
+                    authService.registerBuyer(name, email, password, phone, birthDate, true);
                     try {
-                        return authService.login(email, password, false);
+                        return authService.login(email, password, remember);
                     } catch (Exception loginErr) {
                         throw new AutoLoginException(loginErr);
                     }

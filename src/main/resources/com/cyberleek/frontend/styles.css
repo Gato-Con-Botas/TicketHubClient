@@ -373,3 +373,39 @@
 .dialog-pane .label {
     -fx-text-fill: #ffffff;
 }
+
+.seat-reserved {
+    -fx-background-color: #f59e0b;
+    -fx-text-fill: #1a1a2e;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-min-width: 44px;
+    -fx-min-height: 32px;
+    -fx-background-radius: 6px;
+    -fx-opacity: 0.85;
+}
+
+.stage-banner {
+    -fx-background-color: #132a3e;
+    -fx-border-color: #17a2b8;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-text-fill: #4dd0e1;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 8px 16px;
+}
+
+.chip-remove-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #ff6b6b;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-padding: 1px 6px;
+    -fx-cursor: hand;
+}
+.chip-remove-btn:hover {
+    -fx-background-color: rgba(255, 107, 107, 0.18);
+    -fx-background-radius: 4px;
+}

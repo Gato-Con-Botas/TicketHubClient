@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
@@ -20,6 +21,7 @@
         <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
             <Label text="Mis Boletos y Compras" styleClass="title-label-light"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" visible="false" managed="false"/>
             <Button text="Actualizar" onAction="#onRefreshAll" styleClass="secondary-button"/>
         </HBox>
     </top>
@@ -36,6 +38,8 @@
                         <Button fx:id="clearEventFilterBtn" text="Ver todos los eventos" onAction="#onClearEventFilter"
                                 styleClass="secondary-button" visible="false" managed="false"/>
                         <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="downloadAllPdfBtn" text="Descargar Todos en PDF" onAction="#onDownloadAllTicketsPdf"
+                                styleClass="primary-button" disable="true"/>
                         <Button fx:id="ticketsPrevBtn" text="← Anterior" onAction="#onTicketsPrev" styleClass="secondary-button"/>
                         <Label fx:id="ticketsPageLabel" text="Página 1 de 1" styleClass="field-label"/>
                         <Button fx:id="ticketsNextBtn" text="Siguiente →" onAction="#onTicketsNext" styleClass="secondary-button"/>

@@ -23,6 +23,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
@@ -62,6 +63,13 @@ public class AdminController {
     @FXML private TextField orgNameField;
     @FXML private TextField orgEmailField;
     @FXML private TextField orgCompanyField;
+    @FXML private TextField orgPhoneField;
+    @FXML private TextField orgBusinessNameField;
+    @FXML private TextField orgTaxIdField;
+    @FXML private TextField orgBusinessAddressField;
+    @FXML private TextField orgBusinessCityField;
+    @FXML private TextField orgWebsiteField;
+    @FXML private TextArea orgDescriptionArea;
     @FXML private Label orgResultLabel;
 
     @FXML private TextField venueSearchField;
@@ -71,6 +79,8 @@ public class AdminController {
     @FXML private TableColumn<Venue, String> colVName;
     @FXML private TableColumn<Venue, String> colVAddress;
     @FXML private TableColumn<Venue, String> colVCity;
+    @FXML private TableColumn<Venue, String> colVState;
+    @FXML private TableColumn<Venue, String> colVCapacity;
 
     private final CatalogService catalogService = new CatalogService();
     private final AuthService authService = new AuthService();
@@ -127,6 +137,9 @@ public class AdminController {
         colVName.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
         colVAddress.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getAddress()));
         colVCity.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCity()));
+        colVState.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getState() != null ? c.getValue().getState() : ""));
+        colVCapacity.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getMaxCapacity() != null ? String.valueOf(c.getValue().getMaxCapacity()) : "-"));
 
         onLoadSummary();
         loadUsers();
@@ -260,18 +273,40 @@ public class AdminController {
         String name = orgNameField.getText().trim();
         String email = orgEmailField.getText().trim();
         String org = orgCompanyField.getText().trim();
+        String phone = orgPhoneField.getText() == null ? "" : orgPhoneField.getText().trim();
+        String businessName = orgBusinessNameField.getText() == null ? "" : orgBusinessNameField.getText().trim();
+        String taxId = orgTaxIdField.getText() == null ? "" : orgTaxIdField.getText().trim();
+        String businessAddr = orgBusinessAddressField.getText() == null ? "" : orgBusinessAddressField.getText().trim();
+        String businessCity = orgBusinessCityField.getText() == null ? "" : orgBusinessCityField.getText().trim();
+        String website = orgWebsiteField.getText() == null ? "" : orgWebsiteField.getText().trim();
+        String desc = orgDescriptionArea.getText() == null ? "" : orgDescriptionArea.getText().trim();
+
         if (!InputValidator.isWithinLength(name, 1, 120)
                 || !InputValidator.isValidEmail(email)
                 || !InputValidator.isWithinLength(org, 1, 160)) {
-            setOrgResult(true, "Verifica los campos: nombre (máx. 120), correo válido (máx. 255) y organización (máx. 160).");
+            setOrgResult(true, "Verifica los campos obligatorios: nombre (máx. 120), correo válido (máx. 255) y organización (máx. 160).");
+            return;
+        }
+        if (phone.length() > 20 || taxId.length() > 20 || businessName.length() > 200
+                || businessAddr.length() > 255 || businessCity.length() > 120
+                || website.length() > 255 || desc.length() > 500) {
+            setOrgResult(true, "Uno de los campos opcionales excede su longitud máxima permitida.");
             return;
         }
         AsyncTask.run(
-                () -> authService.adminRegisterOrganizer(name, email, org),
+                () -> authService.adminRegisterOrganizer(name, email, org,
+                        phone, taxId, businessName, businessAddr, businessCity, website, desc),
                 res -> {
                     orgNameField.clear();
                     orgEmailField.clear();
                     orgCompanyField.clear();
+                    orgPhoneField.clear();
+                    orgBusinessNameField.clear();
+                    orgTaxIdField.clear();
+                    orgBusinessAddressField.clear();
+                    orgBusinessCityField.clear();
+                    orgWebsiteField.clear();
+                    orgDescriptionArea.clear();
                     setOrgResult(false, res.credentialsEmailSent
                             ? "Organizador creado (#" + res.user.getId() + "). Credenciales enviadas por correo."
                             : "Organizador creado (#" + res.user.getId() + "), pero el envío de correo falló.");
@@ -326,9 +361,22 @@ public class AdminController {
         TextField nameF = new TextField(existing != null ? existing.getName() : "");
         TextField addrF = new TextField(existing != null ? existing.getAddress() : "");
         TextField cityF = new TextField(existing != null ? existing.getCity() : "");
-        grid.addRow(0, new Label("Nombre:"), nameF);
-        grid.addRow(1, new Label("Dirección:"), addrF);
-        grid.addRow(2, new Label("Ciudad:"), cityF);
+        TextField stateF = new TextField(existing != null && existing.getState() != null ? existing.getState() : "");
+        TextField countryF = new TextField(existing != null && existing.getCountry() != null ? existing.getCountry() : "México");
+        TextField postalF = new TextField(existing != null && existing.getPostalCode() != null ? existing.getPostalCode() : "");
+        TextField maxCapF = new TextField(existing != null && existing.getMaxCapacity() != null ? String.valueOf(existing.getMaxCapacity()) : "");
+        TextField phoneF = new TextField(existing != null && existing.getContactPhone() != null ? existing.getContactPhone() : "");
+        TextField accessF = new TextField(existing != null && existing.getAccessNotes() != null ? existing.getAccessNotes() : "");
+
+        grid.addRow(0, new Label("Nombre *:"), nameF);
+        grid.addRow(1, new Label("Dirección *:"), addrF);
+        grid.addRow(2, new Label("Ciudad *:"), cityF);
+        grid.addRow(3, new Label("Estado:"), stateF);
+        grid.addRow(4, new Label("País:"), countryF);
+        grid.addRow(5, new Label("Código Postal:"), postalF);
+        grid.addRow(6, new Label("Aforo máximo:"), maxCapF);
+        grid.addRow(7, new Label("Teléfono recinto:"), phoneF);
+        grid.addRow(8, new Label("Referencias de acceso:"), accessF);
         dialog.getDialogPane().setContent(grid);
 
         Optional<ButtonType> res = dialog.showAndWait();
@@ -337,6 +385,24 @@ public class AdminController {
         String name = nameF.getText() == null ? "" : nameF.getText().trim();
         String addr = addrF.getText() == null ? "" : addrF.getText().trim();
         String city = cityF.getText() == null ? "" : cityF.getText().trim();
+        String state = stateF.getText() == null ? "" : stateF.getText().trim();
+        String country = countryF.getText() == null ? "" : countryF.getText().trim();
+        String postal = postalF.getText() == null ? "" : postalF.getText().trim();
+        String phone = phoneF.getText() == null ? "" : phoneF.getText().trim();
+        String access = accessF.getText() == null ? "" : accessF.getText().trim();
+        Integer maxCapacity = null;
+        if (!maxCapF.getText().isBlank()) {
+            try {
+                maxCapacity = Integer.parseInt(maxCapF.getText().trim());
+                if (maxCapacity < 1 || maxCapacity > 500000) {
+                    feedbackLabel.setText("El aforo máximo debe estar entre 1 y 500,000.");
+                    return;
+                }
+            } catch (NumberFormatException ex) {
+                feedbackLabel.setText("El aforo máximo debe ser un número entero.");
+                return;
+            }
+        }
         if (!InputValidator.isWithinLength(name, 1, 160)
                 || !InputValidator.isWithinLength(addr, 1, 255)
                 || !InputValidator.isWithinLength(city, 1, 120)) {
@@ -344,10 +410,11 @@ public class AdminController {
             return;
         }
 
+        final Integer finalCap = maxCapacity;
         AsyncTask.run(
                 () -> existing == null
-                        ? catalogService.createVenue(name, addr, city)
-                        : catalogService.updateVenue(existing.getId(), name, addr, city),
+                        ? catalogService.createVenue(name, addr, city, state, country, postal, finalCap, phone, access)
+                        : catalogService.updateVenue(existing.getId(), name, addr, city, state, country, postal, finalCap, phone, access),
                 v -> {
                     feedbackLabel.setText("Recinto guardado: " + v.getName());
                     onLoadVenues();

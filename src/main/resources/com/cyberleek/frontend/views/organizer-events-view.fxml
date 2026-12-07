@@ -56,7 +56,7 @@
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Publicar" onAction="#onPublishEvent" styleClass="primary-button"/>
                         <Button text="Cancelar Evento" onAction="#onCancelEvent" styleClass="danger-button"/>
-                        <Button text="Eliminar" onAction="#onDeleteEvent" styleClass="danger-button"/>
+                        <Button fx:id="deleteEventButton" text="Eliminar" onAction="#onDeleteEvent" styleClass="danger-button" disable="true"/>
                     </HBox>
 
                     <HBox alignment="CENTER" spacing="14">
@@ -81,10 +81,12 @@
 
                     <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="colVenueId" text="ID" prefWidth="70"/>
-                            <TableColumn fx:id="colVenueName" text="Nombre" prefWidth="240"/>
-                            <TableColumn fx:id="colVenueAddress" text="Dirección" prefWidth="340"/>
-                            <TableColumn fx:id="colVenueCity" text="Ciudad" prefWidth="180"/>
+                            <TableColumn fx:id="colVenueId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colVenueName" text="Nombre" prefWidth="200"/>
+                            <TableColumn fx:id="colVenueAddress" text="Dirección" prefWidth="260"/>
+                            <TableColumn fx:id="colVenueCity" text="Ciudad" prefWidth="150"/>
+                            <TableColumn fx:id="colVenueState" text="Estado" prefWidth="130"/>
+                            <TableColumn fx:id="colVenueCapacity" text="Aforo Máx." prefWidth="100"/>
                         </columns>
                     </TableView>
                 </VBox>
@@ -93,10 +95,12 @@
             <Tab text="Personal de Evento">
                 <VBox spacing="14">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
-                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="dark-panel">
+                    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="dark-panel">
                         <Label text="Registrar Personal:" styleClass="subtitle-label"/>
-                        <TextField fx:id="staffNameField" promptText="Nombre completo" prefWidth="220"/>
-                        <TextField fx:id="staffEmailField" promptText="correo@organizacion.com" prefWidth="240"/>
+                        <TextField fx:id="staffNameField" promptText="Nombre completo" prefWidth="175"/>
+                        <TextField fx:id="staffEmailField" promptText="correo@organizacion.com" prefWidth="195"/>
+                        <TextField fx:id="staffPhoneField" promptText="Teléfono" prefWidth="120"/>
+                        <TextField fx:id="staffJobTitleField" promptText="Puesto / Puerta" prefWidth="150"/>
                         <Button text="Registrar Personal" onAction="#onRegisterStaff" styleClass="primary-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="Actualizar Lista" onAction="#onLoadStaff" styleClass="secondary-button"/>
@@ -104,10 +108,12 @@
 
                     <TableView fx:id="staffTable" VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="colStaffId" text="ID" prefWidth="70"/>
-                            <TableColumn fx:id="colStaffName" text="Nombre" prefWidth="240"/>
-                            <TableColumn fx:id="colStaffEmail" text="Correo" prefWidth="260"/>
-                            <TableColumn fx:id="colStaffStatus" text="Estado" prefWidth="120"/>
+                            <TableColumn fx:id="colStaffId" text="ID" prefWidth="60"/>
+                            <TableColumn fx:id="colStaffName" text="Nombre" prefWidth="200"/>
+                            <TableColumn fx:id="colStaffEmail" text="Correo" prefWidth="230"/>
+                            <TableColumn fx:id="colStaffPhone" text="Teléfono" prefWidth="130"/>
+                            <TableColumn fx:id="colStaffJobTitle" text="Puesto / Área" prefWidth="160"/>
+                            <TableColumn fx:id="colStaffStatus" text="Estado" prefWidth="110"/>
                         </columns>
                     </TableView>
                 </VBox>

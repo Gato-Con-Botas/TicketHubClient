@@ -99,4 +99,15 @@ public final class Formatters {
             default -> type;
         };
     }
+
+    public static String ageRestrictionLabel(String ageRestriction) {
+        if (ageRestriction == null || ageRestriction.isBlank()) return "Todas las edades";
+        return switch (ageRestriction) {
+            case "ALL_AGES" -> "Todas las edades";
+            case "AGE_13_PLUS" -> "+13 años";
+            case "AGE_16_PLUS" -> "+16 años";
+            case "AGE_18_PLUS" -> "+18 años";
+            default -> ageRestriction;
+        };
+    }
 }

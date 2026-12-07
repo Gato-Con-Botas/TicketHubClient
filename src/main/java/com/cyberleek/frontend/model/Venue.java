@@ -7,6 +7,12 @@ public class Venue {
     private String name;
     private String address;
     private String city;
+    private String state;
+    private String country;
+    private String postalCode;
+    private Integer maxCapacity;
+    private String contactPhone;
+    private String accessNotes;
     private Instant createdAt;
     private Instant updatedAt;
 
@@ -21,6 +27,24 @@ public class Venue {
 
     public String getCity() { return city; }
     public void setCity(String city) { this.city = city; }
+
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
+
+    public String getCountry() { return country; }
+    public void setCountry(String country) { this.country = country; }
+
+    public String getPostalCode() { return postalCode; }
+    public void setPostalCode(String postalCode) { this.postalCode = postalCode; }
+
+    public Integer getMaxCapacity() { return maxCapacity; }
+    public void setMaxCapacity(Integer maxCapacity) { this.maxCapacity = maxCapacity; }
+
+    public String getContactPhone() { return contactPhone; }
+    public void setContactPhone(String contactPhone) { this.contactPhone = contactPhone; }
+
+    public String getAccessNotes() { return accessNotes; }
+    public void setAccessNotes(String accessNotes) { this.accessNotes = accessNotes; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

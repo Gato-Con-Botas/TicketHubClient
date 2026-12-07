@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
@@ -21,6 +22,7 @@
                 <Label fx:id="eventMetaLabel" text="" styleClass="info-text-secondary"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
+            <ProgressIndicator fx:id="loadingIndicator" prefWidth="22" prefHeight="22" visible="false" managed="false"/>
             <Label fx:id="soldOutBanner" text="BOLETOS AGOTADOS" styleClass="badge-cancelled" visible="false" managed="false"/>
         </HBox>
     </top>
@@ -47,11 +49,14 @@
                         <Label text="Disponible" styleClass="info-text-secondary"/>
                         <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #ff3366; -fx-background-radius: 3;"/>
                         <Label text="Seleccionado" styleClass="info-text-secondary"/>
+                        <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #f59e0b; -fx-background-radius: 3;"/>
+                        <Label text="Reservado" styleClass="info-text-secondary"/>
                         <Region prefWidth="14" prefHeight="14" style="-fx-background-color: #3e4056; -fx-background-radius: 3;"/>
-                        <Label text="Ocupado / Vendido" styleClass="info-text-secondary"/>
+                        <Label text="Vendido" styleClass="info-text-secondary"/>
                     </HBox>
                 </HBox>
 
+                <Label text="[ ESCENARIO ]" maxWidth="Infinity" alignment="CENTER" styleClass="stage-banner"/>
                 <VBox fx:id="zonesContainer" spacing="16"/>
             </VBox>
         </ScrollPane>
