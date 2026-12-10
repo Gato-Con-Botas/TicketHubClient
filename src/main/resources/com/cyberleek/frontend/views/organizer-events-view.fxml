@@ -77,6 +77,7 @@
                         <Region HBox.hgrow="ALWAYS"/>
                         <Button text="+ Nuevo Recinto" onAction="#onCreateVenue" styleClass="primary-button"/>
                         <Button text="Editar Seleccionado" onAction="#onEditVenue" styleClass="secondary-button"/>
+                        <Button text="Mapa del Recinto" onAction="#onManageVenueMap" styleClass="secondary-button"/>
                     </HBox>
 
                     <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">

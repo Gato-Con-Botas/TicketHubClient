@@ -56,7 +56,29 @@
                     </HBox>
                 </HBox>
 
-                <Label text="[ ESCENARIO ]" maxWidth="Infinity" alignment="CENTER" styleClass="stage-banner"/>
+                <Label fx:id="stageFallbackBanner" text="[ ESCENARIO ]" maxWidth="Infinity" alignment="CENTER"
+                       styleClass="stage-banner" visible="false" managed="false"/>
+
+                <VBox fx:id="venueMapBox" spacing="10" styleClass="map-container" visible="false" managed="false">
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label fx:id="venueMapTitleLabel" text="Mapa de Zonas del Recinto" styleClass="subtitle-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="−" onAction="#onZoomOutMap" styleClass="secondary-button" prefWidth="36"/>
+                        <Label fx:id="mapZoomLabel" text="100%" styleClass="field-label" minWidth="46" alignment="CENTER"/>
+                        <Button text="+" onAction="#onZoomInMap" styleClass="secondary-button" prefWidth="36"/>
+                        <Button text="Restablecer" onAction="#onResetZoomMap" styleClass="secondary-button"/>
+                    </HBox>
+                    <ScrollPane fx:id="venueMapScroll" pannable="true" prefViewportHeight="300" maxHeight="340"
+                                fitToWidth="true" fitToHeight="true"
+                                style="-fx-background: #f4f5f7; -fx-background-color: #f4f5f7; -fx-border-color: #2a2b4a; -fx-border-radius: 8; -fx-background-radius: 8;">
+                        <StackPane fx:id="venueMapCanvas" alignment="CENTER" style="-fx-background-color: #f4f5f7; -fx-padding: 10;">
+                            <ImageView fx:id="venueMapImageView" preserveRatio="true" smooth="true"/>
+                        </StackPane>
+                    </ScrollPane>
+                    <Label text="Usa + / − o la rueda del ratón para acercar o alejar, y arrastra para moverte por el mapa."
+                           styleClass="info-text-secondary"/>
+                </VBox>
+
                 <VBox fx:id="zonesContainer" spacing="16"/>
             </VBox>
         </ScrollPane>

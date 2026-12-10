@@ -6,12 +6,14 @@ import com.cyberleek.frontend.model.Seat;
 import com.cyberleek.frontend.model.SeatMap;
 import com.cyberleek.frontend.model.SeatRow;
 import com.cyberleek.frontend.model.SessionManager;
+import com.cyberleek.frontend.model.Venue;
 import com.cyberleek.frontend.model.ZoneAvailability;
 import com.cyberleek.frontend.service.ApiException;
 import com.cyberleek.frontend.service.CatalogService;
 import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
+import com.cyberleek.frontend.util.VenueMapManager;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -25,6 +27,7 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -52,6 +55,13 @@ public class EventDetailController {
     @FXML private ImageView posterImageView;
     @FXML private Label venueLabel;
     @FXML private Label descriptionLabel;
+    @FXML private Label stageFallbackBanner;
+    @FXML private VBox venueMapBox;
+    @FXML private Label venueMapTitleLabel;
+    @FXML private Label mapZoomLabel;
+    @FXML private ScrollPane venueMapScroll;
+    @FXML private StackPane venueMapCanvas;
+    @FXML private ImageView venueMapImageView;
     @FXML private VBox zonesContainer;
     @FXML private VBox selectionSummaryBox;
     @FXML private Label ticketCountLabel;
@@ -64,6 +74,12 @@ public class EventDetailController {
 
     private long eventId;
     private Event currentEvent;
+    private double mapZoom = 1.0;
+    private double mapBaseWidth = 620.0;
+    private double mapBaseHeight = 290.0;
+    private static final double MIN_MAP_ZOOM = 0.5;
+    private static final double MAX_MAP_ZOOM = 3.0;
+    private static final double ZOOM_STEP = 0.25;
     private final Map<Long, SelectedSeatInfo> selectedSeats = new LinkedHashMap<>();
     private final Map<Long, ToggleButton> seatButtons = new HashMap<>();
     private final Map<Long, Integer> generalQuantities = new LinkedHashMap<>();
@@ -201,6 +217,8 @@ public class EventDetailController {
                     err -> {}
             );
         }
+
+        renderVenueMap(ev.getVenue());
 
         soldOutBanner.setVisible(data.availability.soldOut);
         soldOutBanner.setManaged(data.availability.soldOut);
@@ -394,6 +412,76 @@ public class EventDetailController {
         int count = totalSelectedCount();
         ticketCountLabel.setText(count + " / 10");
         estimatedTotalLabel.setText(Formatters.formatMoney(total));
+    }
+
+    private void renderVenueMap(Venue venue) {
+        VenueMapManager.ResolvedMap resolved = VenueMapManager.loadVenueMap(venue);
+        if (resolved == null || resolved.getImage() == null) {
+            venueMapBox.setVisible(false);
+            venueMapBox.setManaged(false);
+            stageFallbackBanner.setVisible(true);
+            stageFallbackBanner.setManaged(true);
+            return;
+        }
+
+        stageFallbackBanner.setVisible(false);
+        stageFallbackBanner.setManaged(false);
+        venueMapBox.setVisible(true);
+        venueMapBox.setManaged(true);
+
+        Image img = resolved.getImage();
+        venueMapTitleLabel.setText("Mapa de Zonas del Recinto"
+                + (venue != null && venue.getName() != null ? " — " + venue.getName() : ""));
+        venueMapImageView.setImage(img);
+
+        double imgW = img.getWidth() > 0 ? img.getWidth() : 620.0;
+        double imgH = img.getHeight() > 0 ? img.getHeight() : 290.0;
+        double scale = Math.min(640.0 / imgW, 290.0 / imgH);
+        mapBaseWidth = imgW * scale;
+        mapBaseHeight = imgH * scale;
+        mapZoom = 1.0;
+        applyMapZoom();
+
+        venueMapCanvas.setOnScroll(ev -> {
+            if (ev.getDeltaY() == 0) return;
+            adjustMapZoom(ev.getDeltaY() > 0 ? ZOOM_STEP : -ZOOM_STEP);
+            ev.consume();
+        });
+    }
+
+    @FXML
+    public void onZoomInMap() {
+        adjustMapZoom(ZOOM_STEP);
+    }
+
+    @FXML
+    public void onZoomOutMap() {
+        adjustMapZoom(-ZOOM_STEP);
+    }
+
+    @FXML
+    public void onResetZoomMap() {
+        mapZoom = 1.0;
+        applyMapZoom();
+        venueMapScroll.setHvalue(0.5);
+        venueMapScroll.setVvalue(0.5);
+    }
+
+    private void adjustMapZoom(double delta) {
+        double next = Math.max(MIN_MAP_ZOOM, Math.min(MAX_MAP_ZOOM, mapZoom + delta));
+        if (Math.abs(next - mapZoom) < 0.001) return;
+        mapZoom = next;
+        applyMapZoom();
+    }
+
+    private void applyMapZoom() {
+        double w = mapBaseWidth * mapZoom;
+        double h = mapBaseHeight * mapZoom;
+        venueMapImageView.setFitWidth(w);
+        venueMapImageView.setFitHeight(h);
+        venueMapCanvas.setMinSize(w + 20, h + 20);
+        venueMapCanvas.setPrefSize(w + 20, h + 20);
+        mapZoomLabel.setText(Math.round(mapZoom * 100) + "%");
     }
 
     @FXML
