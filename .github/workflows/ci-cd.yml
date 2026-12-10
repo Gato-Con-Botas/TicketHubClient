@@ -1,17 +1,20 @@
-name: CD - Package & Release
+name: CI/CD - Build, Test & Release
 
 on:
   push:
+    branches: [ main ]
     tags:
       - 'v*'
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  verify:
-    name: Verify Tests Before Release
+  ci:
+    name: CI - Build & Unit Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -28,12 +31,21 @@ jobs:
       - name: Grant execute permission for Maven Wrapper
         run: chmod +x mvnw
 
-      - name: Run unit tests
+      - name: Run Maven clean test
         run: ./mvnw -B clean test
 
-  package-and-release:
-    name: Package Windows Desktop App
-    needs: verify
+      - name: Upload Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  cd:
+    name: CD - Package & Release
+    needs: ci
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
 
     steps:
