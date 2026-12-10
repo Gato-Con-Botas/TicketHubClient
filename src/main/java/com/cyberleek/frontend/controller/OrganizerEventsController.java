@@ -11,7 +11,6 @@ import com.cyberleek.frontend.service.InventoryService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
 import com.cyberleek.frontend.util.InputValidator;
-import com.cyberleek.frontend.util.VenueMapManager;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -209,7 +208,7 @@ public class OrganizerEventsController {
 
     private void showEventDialogWithVenues(Event existing, List<Venue> venues) {
         if (venues.isEmpty()) {
-            setFeedback("Crea al menos un recinto en la pestaña 'Recintos' primero.");
+            setFeedback("No hay recintos disponibles. Solicita al Administrador registrar un recinto primero.");
             return;
         }
 
@@ -917,172 +916,6 @@ public class OrganizerEventsController {
                 () -> catalogService.listVenues(venueCityField.getText(), venueSearchField.getText(), 1, 100),
                 page -> venuesTable.getItems().setAll(page.getItems()),
                 err -> setFeedback("Error cargando recintos.")
-        );
-    }
-
-    @FXML
-    public void onCreateVenue() {
-        openVenueDialog(null);
-    }
-
-    @FXML
-    public void onEditVenue() {
-        Venue sel = venuesTable.getSelectionModel().getSelectedItem();
-        if (sel == null) {
-            setFeedback("Selecciona un recinto.");
-            return;
-        }
-        openVenueDialog(sel);
-    }
-
-    @FXML
-    public void onManageVenueMap() {
-        Venue sel = venuesTable.getSelectionModel().getSelectedItem();
-        if (sel == null) {
-            setFeedback("Selecciona un recinto para gestionar su mapa de zonas.");
-            return;
-        }
-        Dialog<Void> dlg = new Dialog<>();
-        dlg.setTitle("Mapa de Zonas — " + sel.getName());
-        dlg.initOwner(ViewNavigator.getPrimaryStage());
-        dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-
-        VBox content = new VBox(12);
-        content.setPadding(new Insets(16));
-        content.setPrefWidth(540);
-
-        Label sourceLbl = new Label();
-        sourceLbl.getStyleClass().add("info-text-secondary");
-
-        ImageView preview = new ImageView();
-        preview.setFitWidth(500);
-        preview.setFitHeight(280);
-        preview.setPreserveRatio(true);
-
-        Button uploadBtn = new Button("Subir / Cambiar Mapa (JPG o PNG)...");
-        uploadBtn.getStyleClass().add("primary-button");
-
-        Button resetBtn = new Button("Restaurar Predeterminado");
-        resetBtn.getStyleClass().add("danger-button");
-
-        Runnable refreshPreview = () -> {
-            VenueMapManager.ResolvedMap resolved = VenueMapManager.loadVenueMap(sel);
-            if (resolved != null && resolved.getImage() != null) {
-                preview.setImage(resolved.getImage());
-                sourceLbl.setText("Origen actual: " + resolved.getSourceDescription());
-                resetBtn.setDisable(!resolved.isCustom());
-            } else {
-                preview.setImage(null);
-                sourceLbl.setText("Sin mapa asignado para este recinto (se mostrará [ ESCENARIO ]).");
-                resetBtn.setDisable(true);
-            }
-        };
-        refreshPreview.run();
-
-        uploadBtn.setOnAction(ev -> {
-            FileChooser fc = new FileChooser();
-            fc.setTitle("Seleccionar Mapa de Zonas (JPG o PNG, máx. 5 MB)");
-            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivos de imagen", "*.jpg", "*.jpeg", "*.png"));
-            File file = fc.showOpenDialog(ViewNavigator.getPrimaryStage());
-            if (file == null) return;
-            try {
-                VenueMapManager.saveCustomMap(sel.getId(), file.toPath());
-                refreshPreview.run();
-                setFeedback("Mapa de recinto actualizado para: " + sel.getName());
-            } catch (Exception ex) {
-                showErrorAlert(ex.getMessage());
-            }
-        });
-
-        resetBtn.setOnAction(ev -> {
-            try {
-                VenueMapManager.clearCustomMap(sel.getId());
-                refreshPreview.run();
-                setFeedback("Mapa personalizado eliminado para: " + sel.getName());
-            } catch (Exception ex) {
-                showErrorAlert("No se pudo restaurar el mapa.");
-            }
-        });
-
-        HBox actions = new HBox(10, uploadBtn, resetBtn);
-        content.getChildren().addAll(sourceLbl, preview, actions);
-        dlg.getDialogPane().setContent(content);
-        dlg.showAndWait();
-    }
-
-    private void openVenueDialog(Venue existing) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle(existing == null ? "Nuevo Recinto" : "Editar Recinto");
-        dialog.initOwner(ViewNavigator.getPrimaryStage());
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
-
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16));
-
-        TextField nameF = new TextField(existing != null ? existing.getName() : "");
-        TextField addrF = new TextField(existing != null ? existing.getAddress() : "");
-        TextField cityF = new TextField(existing != null ? existing.getCity() : "");
-        TextField stateF = new TextField(existing != null && existing.getState() != null ? existing.getState() : "");
-        TextField countryF = new TextField(existing != null && existing.getCountry() != null ? existing.getCountry() : "México");
-        TextField postalF = new TextField(existing != null && existing.getPostalCode() != null ? existing.getPostalCode() : "");
-        TextField maxCapF = new TextField(existing != null && existing.getMaxCapacity() != null ? String.valueOf(existing.getMaxCapacity()) : "");
-        TextField phoneF = new TextField(existing != null && existing.getContactPhone() != null ? existing.getContactPhone() : "");
-        TextField accessF = new TextField(existing != null && existing.getAccessNotes() != null ? existing.getAccessNotes() : "");
-
-        grid.addRow(0, new Label("Nombre *:"), nameF);
-        grid.addRow(1, new Label("Dirección *:"), addrF);
-        grid.addRow(2, new Label("Ciudad *:"), cityF);
-        grid.addRow(3, new Label("Estado:"), stateF);
-        grid.addRow(4, new Label("País:"), countryF);
-        grid.addRow(5, new Label("Código Postal:"), postalF);
-        grid.addRow(6, new Label("Aforo máximo:"), maxCapF);
-        grid.addRow(7, new Label("Teléfono recinto:"), phoneF);
-        grid.addRow(8, new Label("Referencias de acceso:"), accessF);
-        dialog.getDialogPane().setContent(grid);
-
-        Optional<ButtonType> res = dialog.showAndWait();
-        if (res.isEmpty() || res.get() != ButtonType.OK) return;
-
-        String name = nameF.getText() == null ? "" : nameF.getText().trim();
-        String addr = addrF.getText() == null ? "" : addrF.getText().trim();
-        String city = cityF.getText() == null ? "" : cityF.getText().trim();
-        String state = stateF.getText() == null ? "" : stateF.getText().trim();
-        String country = countryF.getText() == null ? "" : countryF.getText().trim();
-        String postal = postalF.getText() == null ? "" : postalF.getText().trim();
-        String phone = phoneF.getText() == null ? "" : phoneF.getText().trim();
-        String access = accessF.getText() == null ? "" : accessF.getText().trim();
-        Integer maxCapacity = null;
-        if (!maxCapF.getText().isBlank()) {
-            try {
-                maxCapacity = Integer.parseInt(maxCapF.getText().trim());
-                if (maxCapacity < 1 || maxCapacity > 500000) {
-                    showErrorAlert("El aforo máximo debe estar entre 1 y 500,000.");
-                    return;
-                }
-            } catch (NumberFormatException ex) {
-                showErrorAlert("El aforo máximo debe ser un número entero.");
-                return;
-            }
-        }
-        if (!InputValidator.isWithinLength(name, 1, 160)
-                || !InputValidator.isWithinLength(addr, 1, 255)
-                || !InputValidator.isWithinLength(city, 1, 120)) {
-            showErrorAlert("Verifica longitudes: nombre (máx. 160), dirección (máx. 255) y ciudad (máx. 120).");
-            return;
-        }
-
-        final Integer finalCap = maxCapacity;
-        AsyncTask.run(
-                () -> existing == null
-                        ? catalogService.createVenue(name, addr, city, state, country, postal, finalCap, phone, access)
-                        : catalogService.updateVenue(existing.getId(), name, addr, city, state, country, postal, finalCap, phone, access),
-                v -> {
-                    setFeedback("Recinto guardado: " + v.getName());
-                    onLoadVenues();
-                },
-                err -> showErrorAlert(err instanceof ApiException a ? a.getMessage() : "Error guardando recinto.")
         );
     }
 

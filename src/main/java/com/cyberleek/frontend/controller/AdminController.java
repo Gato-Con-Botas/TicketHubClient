@@ -10,6 +10,7 @@ import com.cyberleek.frontend.service.CatalogService;
 import com.cyberleek.frontend.util.AsyncTask;
 import com.cyberleek.frontend.util.Formatters;
 import com.cyberleek.frontend.util.InputValidator;
+import com.cyberleek.frontend.util.VenueMapManager;
 import com.cyberleek.frontend.util.ViewNavigator;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
@@ -25,9 +26,14 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
+import java.io.File;
 import java.util.Optional;
 
 public class AdminController {
@@ -421,6 +427,84 @@ public class AdminController {
                 },
                 err -> feedbackLabel.setText(err instanceof ApiException a ? a.getMessage() : "Error guardando recinto.")
         );
+    }
+
+    @FXML
+    public void onManageVenueMap() {
+        Venue sel = venuesTable.getSelectionModel().getSelectedItem();
+        if (sel == null) {
+            feedbackLabel.setText("Selecciona un recinto para gestionar su mapa de zonas.");
+            return;
+        }
+        Dialog<Void> dlg = new Dialog<>();
+        dlg.setTitle("Mapa de Zonas — " + sel.getName());
+        dlg.initOwner(ViewNavigator.getPrimaryStage());
+        dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(16));
+        content.setPrefWidth(540);
+
+        Label sourceLbl = new Label();
+        sourceLbl.getStyleClass().add("info-text-secondary");
+
+        ImageView preview = new ImageView();
+        preview.setFitWidth(500);
+        preview.setFitHeight(280);
+        preview.setPreserveRatio(true);
+
+        Button uploadBtn = new Button("Subir / Cambiar Mapa (JPG o PNG)...");
+        uploadBtn.getStyleClass().add("primary-button");
+
+        Button resetBtn = new Button("Restaurar Predeterminado");
+        resetBtn.getStyleClass().add("danger-button");
+
+        Runnable refreshPreview = () -> {
+            VenueMapManager.ResolvedMap resolved = VenueMapManager.loadVenueMap(sel);
+            if (resolved != null && resolved.getImage() != null) {
+                preview.setImage(resolved.getImage());
+                sourceLbl.setText("Origen actual: " + resolved.getSourceDescription());
+                resetBtn.setDisable(!resolved.isCustom());
+            } else {
+                preview.setImage(null);
+                sourceLbl.setText("Sin mapa asignado para este recinto (se mostrará [ ESCENARIO ]).");
+                resetBtn.setDisable(true);
+            }
+        };
+        refreshPreview.run();
+
+        uploadBtn.setOnAction(ev -> {
+            FileChooser fc = new FileChooser();
+            fc.setTitle("Seleccionar Mapa de Zonas (JPG o PNG, máx. 5 MB)");
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivos de imagen", "*.jpg", "*.jpeg", "*.png"));
+            File file = fc.showOpenDialog(ViewNavigator.getPrimaryStage());
+            if (file == null) return;
+            try {
+                VenueMapManager.saveCustomMap(sel.getId(), file.toPath());
+                refreshPreview.run();
+                feedbackLabel.setText("Mapa de recinto actualizado para: " + sel.getName());
+            } catch (Exception ex) {
+                Alert errAlert = new Alert(Alert.AlertType.ERROR, ex.getMessage());
+                errAlert.setTitle("Error");
+                errAlert.initOwner(ViewNavigator.getPrimaryStage());
+                errAlert.showAndWait();
+            }
+        });
+
+        resetBtn.setOnAction(ev -> {
+            try {
+                VenueMapManager.clearCustomMap(sel.getId());
+                refreshPreview.run();
+                feedbackLabel.setText("Mapa personalizado eliminado para: " + sel.getName());
+            } catch (Exception ex) {
+                feedbackLabel.setText("No se pudo restaurar el mapa.");
+            }
+        });
+
+        HBox actions = new HBox(10, uploadBtn, resetBtn);
+        content.getChildren().addAll(sourceLbl, preview, actions);
+        dlg.getDialogPane().setContent(content);
+        dlg.showAndWait();
     }
 
     @FXML

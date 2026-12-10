@@ -71,13 +71,11 @@
                 <VBox spacing="12">
                     <padding><Insets top="16" right="24" bottom="16" left="24"/></padding>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <TextField fx:id="venueSearchField" promptText="Buscar recinto..." prefWidth="220"/>
-                        <TextField fx:id="venueCityField" promptText="Ciudad..." prefWidth="180"/>
+                        <TextField fx:id="venueSearchField" promptText="Buscar recinto..." prefWidth="220" onAction="#onLoadVenues"/>
+                        <TextField fx:id="venueCityField" promptText="Ciudad..." prefWidth="180" onAction="#onLoadVenues"/>
                         <Button text="Buscar" onAction="#onLoadVenues" styleClass="secondary-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Button text="+ Nuevo Recinto" onAction="#onCreateVenue" styleClass="primary-button"/>
-                        <Button text="Editar Seleccionado" onAction="#onEditVenue" styleClass="secondary-button"/>
-                        <Button text="Mapa del Recinto" onAction="#onManageVenueMap" styleClass="secondary-button"/>
+                        <Label text="Los recintos y sus mapas son gestionados por el Administrador." styleClass="info-text-secondary"/>
                     </HBox>
 
                     <TableView fx:id="venuesTable" VBox.vgrow="ALWAYS">
