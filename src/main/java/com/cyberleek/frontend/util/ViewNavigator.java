@@ -8,9 +8,11 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 
 public final class ViewNavigator {
@@ -21,6 +23,12 @@ public final class ViewNavigator {
 
     public static void init(Stage stage) {
         primaryStage = stage;
+        try (InputStream iconStream = ViewNavigator.class.getResourceAsStream("/com/cyberleek/frontend/images/tickethub-logo.png")) {
+            if (iconStream != null) {
+                stage.getIcons().add(new Image(iconStream));
+            }
+        } catch (IOException ignored) {
+        }
         ApiClient.getInstance().setOnSessionExpired(() -> Platform.runLater(() -> {
             SessionManager.getInstance().clear();
             showLogin("Tu sesión expiró. Inicia sesión de nuevo.");

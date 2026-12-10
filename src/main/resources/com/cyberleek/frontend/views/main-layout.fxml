@@ -2,12 +2,15 @@
 
 <?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane prefHeight="800.0" prefWidth="1200.0" styleClass="root" stylesheets="@../styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.cyberleek.frontend.controller.MainLayoutController">
     <top>
         <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
-            <Label styleClass="brand-title" text="TicketHub" />
+            <ImageView fitHeight="30" preserveRatio="true" smooth="true">
+                <image><Image url="@../images/tickethub-logo.png"/></image>
+            </ImageView>
             <Label fx:id="roleBadgeLabel" styleClass="badge-published" text="Comprador" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="userNameLabel" styleClass="subtitle-label" text="Usuario" />
