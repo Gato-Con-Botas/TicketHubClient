@@ -14,7 +14,7 @@
             <Label fx:id="roleBadgeLabel" styleClass="badge-published" text="Comprador" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="userNameLabel" styleClass="subtitle-label" text="Usuario" />
-            <Button onAction="#onShowHealthDialog" styleClass="secondary-button" text="Estado del Sistema" />
+            <Button fx:id="systemStatusButton" onAction="#onShowHealthDialog" styleClass="secondary-button" text="Estado del Sistema" visible="false" managed="false" />
             <Button onAction="#onChangePassword" styleClass="secondary-button" text="Cambiar Contraseña" />
             <Button onAction="#onLogout" styleClass="danger-button" text="Cerrar Sesión" />
         </HBox>

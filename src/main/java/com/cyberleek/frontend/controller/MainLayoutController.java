@@ -29,6 +29,7 @@ import java.util.Map;
 public class MainLayoutController {
     @FXML private Label roleBadgeLabel;
     @FXML private Label userNameLabel;
+    @FXML private Button systemStatusButton;
     @FXML private VBox sidebar;
     @FXML private StackPane contentArea;
 
@@ -45,6 +46,9 @@ public class MainLayoutController {
         }
         userNameLabel.setText(user.getName() + " (" + user.getEmail() + ")");
         roleBadgeLabel.setText(Formatters.roleLabel(user.getRole()));
+        boolean isAdmin = "ADMIN".equals(user.getRole());
+        systemStatusButton.setVisible(isAdmin);
+        systemStatusButton.setManaged(isAdmin);
 
         buildSidebar(user.getRole());
     }
@@ -166,6 +170,7 @@ public class MainLayoutController {
 
     @FXML
     public void onShowHealthDialog() {
+        if (!SessionManager.getInstance().hasRole("ADMIN")) return;
         AsyncTask.run(
                 authService::getHealth,
                 health -> {
