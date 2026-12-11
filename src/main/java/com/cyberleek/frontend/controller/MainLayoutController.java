@@ -53,7 +53,8 @@ public class MainLayoutController {
         sidebar.getChildren().clear();
         navButtons.clear();
 
-        switch (role) {
+        String safeRole = role != null ? role : "BUYER";
+        switch (safeRole) {
             case "ORGANIZER" -> {
                 Button btnEvents = addNavButton("Mis Eventos", () -> openView("organizer-events-view.fxml"));
                 addNavButton("Tablero de Ventas", () -> openView("organizer-sales-view.fxml"));
@@ -189,7 +190,7 @@ public class MainLayoutController {
                         Region sp = new Region();
                         HBox.setHgrow(sp, Priority.ALWAYS);
 
-                        Label statusBadge = new Label((isUp ? "● " : "● ") + e.getValue());
+                        Label statusBadge = new Label("● " + e.getValue());
                         statusBadge.getStyleClass().add(isUp ? "badge-valid" : "badge-cancelled");
 
                         row.getChildren().addAll(svcName, sp, statusBadge);

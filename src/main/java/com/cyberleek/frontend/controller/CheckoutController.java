@@ -272,7 +272,11 @@ public class CheckoutController {
         } catch (Exception ignored) {
         }
         try {
-            new ProcessBuilder("cmd", "/c", "start", "", url).start();
+            String sysRoot = System.getenv("SystemRoot");
+            String cmdExe = (sysRoot != null && !sysRoot.isBlank())
+                    ? sysRoot + "\\System32\\cmd.exe"
+                    : "C:\\Windows\\System32\\cmd.exe";
+            new ProcessBuilder(cmdExe, "/c", "start", "", url).start();
         } catch (Exception e) {
             statusMessageLabel.setText("No se pudo abrir el navegador automáticamente. Usa 'Copiar Enlace de Pago'.");
         }

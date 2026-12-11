@@ -7,6 +7,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -16,11 +17,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.prefs.Preferences;
 
 public class ApiClient {
-    private static final String DEFAULT_BASE_URL = "http://172.178.124.159:8080/api/v1";
+    private static final String FALLBACK_BASE_URL = "http://localhost:8080/api/v1";
     private static final String PREF_REFRESH_TOKEN = "refresh_token";
     private static ApiClient instance;
 
@@ -57,7 +59,16 @@ public class ApiClient {
         if (prop != null && !prop.isBlank()) return prop;
         String env = System.getenv("TICKETHUB_API_URL");
         if (env != null && !env.isBlank()) return env;
-        return DEFAULT_BASE_URL;
+        try (InputStream in = ApiClient.class.getResourceAsStream("/com/cyberleek/frontend/app.properties")) {
+            if (in != null) {
+                Properties props = new Properties();
+                props.load(in);
+                String fromFile = props.getProperty("api.baseUrl");
+                if (fromFile != null && !fromFile.isBlank()) return fromFile.trim();
+            }
+        } catch (IOException ignored) {
+        }
+        return FALLBACK_BASE_URL;
     }
 
     public static synchronized ApiClient getInstance() {

@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
  */
 public final class InputValidator {
     private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+            Pattern.compile("^[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+$");
     private static final BigDecimal MAX_ZONE_PRICE = new BigDecimal("99999999.99");
 
     private InputValidator() {}

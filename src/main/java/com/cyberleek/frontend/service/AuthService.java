@@ -113,6 +113,9 @@ public class AuthService {
             if (api.refresh(false)) {
                 return getMe();
             }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            api.clearTokens();
         } catch (Exception ignored) {
             api.clearTokens();
         }
